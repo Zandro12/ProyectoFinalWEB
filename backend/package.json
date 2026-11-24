@@ -1,0 +1,22 @@
+{
+  "name": "eventhub-backend",
+  "version": "1.0.0",
+  "description": "API REST de EventHub (Express + MongoDB)",
+  "main": "src/server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
+    "mongoose": "^9.13.1",
+    "morgan": "^1.12.1"
+  }
+}
