@@ -1,6 +1,6 @@
 import 'dotenv/config';
 
-const required = ['MONGODB_URI'];
+const required = ['MONGODB_URI', 'JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'];
 
 // En producción se exige todo lo crítico; en desarrollo solo se avisa.
 const missing = required.filter((key) => !process.env[key]);
@@ -13,7 +13,15 @@ if (missing.length) {
 export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   isProd: process.env.NODE_ENV === 'production',
+  isTest: process.env.NODE_ENV === 'test',
   port: Number(process.env.PORT) || 4000,
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
   mongoUri: process.env.MONGODB_URI,
+
+  jwt: {
+    accessSecret: process.env.JWT_ACCESS_SECRET || 'dev_access_secret_cambiar',
+    refreshSecret: process.env.JWT_REFRESH_SECRET || 'dev_refresh_secret_cambiar',
+    accessExpires: process.env.JWT_ACCESS_EXPIRES || '15m',
+    refreshExpires: process.env.JWT_REFRESH_EXPIRES || '7d',
+  },
 };

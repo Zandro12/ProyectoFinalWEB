@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
+import authRoutes from './auth.routes.js';
 
 const router = Router();
 
@@ -15,6 +16,6 @@ router.get('/health', (req, res) => {
   });
 });
 
-// Los módulos se registran aquí: router.use('/auth', authRoutes), etc.
+router.use('/auth', authRoutes);
 
 export default router;
