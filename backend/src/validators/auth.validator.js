@@ -27,3 +27,17 @@ export const loginSchema = z.object({
     password: z.string().min(1, 'La contraseña es obligatoria'),
   }),
 });
+
+const token = z.string().trim().regex(/^[a-f0-9]{64}$/, 'Token inválido');
+
+export const verifyEmailSchema = z.object({
+  body: z.object({ token }),
+});
+
+export const forgotPasswordSchema = z.object({
+  body: z.object({ email }),
+});
+
+export const resetPasswordSchema = z.object({
+  body: z.object({ token, password: passwordSchema }),
+});

@@ -1,4 +1,4 @@
-import { User } from '../models/User.js';
+﻿import { User } from '../models/User.js';
 
 // Capa de acceso a datos: los servicios no usan Mongoose directamente.
 export const userRepository = {
@@ -9,6 +9,6 @@ export const userRepository = {
     return withPassword ? q.select('+password') : q;
   },
   findByGoogleId: (googleId) => User.findOne({ googleId }),
-  updateById: (id, data) => User.findByIdAndUpdate(id, data, { new: true, runValidators: true }),
+  updateById: (id, data) => User.findByIdAndUpdate(id, data, { returnDocument: 'after', runValidators: true }),
   exists: (filter) => User.exists(filter),
 };

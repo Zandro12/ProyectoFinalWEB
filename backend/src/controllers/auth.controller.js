@@ -1,5 +1,6 @@
 import { env } from '../config/env.js';
 import { authService } from '../services/auth.service.js';
+import { accountService } from '../services/account.service.js';
 
 const REFRESH_COOKIE = 'refreshToken';
 
@@ -49,5 +50,29 @@ export const authController = {
 
   async me(req, res) {
     res.json({ success: true, data: { user: req.user } });
+  },
+
+  async verifyEmail(req, res) {
+    const user = await accountService.verifyEmail(req.body.token);
+    res.json({ success: true, message: 'Correo verificado correctamente', data: { user } });
+  },
+
+  async resendVerification(req, res) {
+    await accountService.resendVerification(req.user._id);
+    res.json({ success: true, message: 'Te enviamos un nuevo correo de verificación' });
+  },
+
+  async forgotPassword(req, res) {
+    await accountService.forgotPassword(req.body.email);
+    res.json({
+      success: true,
+      message: 'Si el correo está registrado, recibirás un enlace para restablecer tu contraseña',
+    });
+  },
+
+  async resetPassword(req, res) {
+    await accountService.resetPassword(req.body.token, req.body.password);
+    res.clearCookie(REFRESH_COOKIE, { ...cookieOptions, maxAge: undefined });
+    res.json({ success: true, message: 'Contraseña actualizada. Inicia sesión de nuevo' });
   },
 };

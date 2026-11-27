@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { userRepository } from '../repositories/user.repository.js';
 import { sessionRepository } from '../repositories/session.repository.js';
+import { accountService } from './account.service.js';
 import { AppError } from '../utils/AppError.js';
 import { ROLES } from '../utils/constants.js';
 import {
@@ -47,6 +48,8 @@ export const authService = {
       role: SELF_ASSIGNABLE_ROLES.includes(role) ? role : ROLES.ATTENDEE,
       authProvider: 'local',
     });
+    // Envía el correo de verificación (si el proveedor falla, el registro no se rompe).
+    await accountService.sendVerification(user);
     const tokens = await issueTokens(user, meta);
     return { user, ...tokens };
   },
