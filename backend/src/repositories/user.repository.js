@@ -9,6 +9,15 @@ export const userRepository = {
     return withPassword ? q.select('+password') : q;
   },
   findByGoogleId: (googleId) => User.findOne({ googleId }),
-  updateById: (id, data) => User.findByIdAndUpdate(id, data, { returnDocument: 'after', runValidators: true }),
+  updateById: (id, data) =>
+    User.findByIdAndUpdate(id, data, { returnDocument: 'after', runValidators: true }),
   exists: (filter) => User.exists(filter),
+
+  async findPaginated({ filter = {}, sort = { createdAt: -1 }, skip = 0, limit = 15 }) {
+    const [items, total] = await Promise.all([
+      User.find(filter).sort(sort).skip(skip).limit(limit),
+      User.countDocuments(filter),
+    ]);
+    return { items, total };
+  },
 };
