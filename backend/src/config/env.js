@@ -29,4 +29,11 @@ export const env = {
     resendApiKey: process.env.RESEND_API_KEY,
     from: process.env.MAIL_FROM || 'EventHub <onboarding@resend.dev>',
   },
+
+  google: {
+    clientId: process.env.GOOGLE_CLIENT_ID,
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+    callbackUrl:
+      process.env.GOOGLE_CALLBACK_URL || 'http://localhost:4000/api/auth/google/callback',
+  },
 };

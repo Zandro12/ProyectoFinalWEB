@@ -41,3 +41,27 @@ export const forgotPasswordSchema = z.object({
 export const resetPasswordSchema = z.object({
   body: z.object({ token, password: passwordSchema }),
 });
+
+export const googleTokenSchema = z.object({
+  body: z.object({
+    credential: z.string().trim().min(20, 'Credencial de Google inválida'),
+  }),
+});
+
+export const updateProfileSchema = z.object({
+  body: z
+    .object({
+      name: z.string().trim().min(2, 'El nombre es muy corto').max(80).optional(),
+      avatar: z.url('URL de avatar inválida').nullable().optional(),
+    })
+    .refine((data) => Object.keys(data).length > 0, {
+      message: 'Debes enviar al menos un campo para actualizar',
+    }),
+});
+
+export const changePasswordSchema = z.object({
+  body: z.object({
+    currentPassword: z.string().optional(),
+    newPassword: passwordSchema,
+  }),
+});

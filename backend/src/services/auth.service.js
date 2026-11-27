@@ -118,4 +118,33 @@ export const authService = {
     if (!user) throw AppError.notFound('Usuario no encontrado');
     return user;
   },
+
+  async updateProfile(userId, { name, avatar }) {
+    const updates = {};
+    if (name !== undefined) updates.name = name;
+    if (avatar !== undefined) updates.avatar = avatar;
+
+    const user = await userRepository.updateById(userId, updates);
+    if (!user) throw AppError.notFound('Usuario no encontrado');
+    return user;
+  },
+
+  async changePassword(userId, { currentPassword, newPassword }, meta) {
+    const user = await userRepository.findById(userId);
+    if (!user) throw AppError.notFound('Usuario no encontrado');
+
+    const withPass = await userRepository.findByEmail(user.email, { withPassword: true });
+    if (withPass.password) {
+      const valid = await withPass.comparePassword(currentPassword || '');
+      if (!valid) throw AppError.unauthorized('La contraseña actual es incorrecta');
+    }
+
+    withPass.password = newPassword;
+    withPass.authProvider = 'local';
+    await withPass.save();
+
+    await sessionRepository.revokeAllForUser(userId);
+    const tokens = await issueTokens(withPass, meta);
+    return { user: withPass, ...tokens };
+  },
 };
