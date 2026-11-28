@@ -18,27 +18,47 @@ const router = createRouter({
       component: () => import('@/views/PlaceholderView.vue'),
       props: { title: 'Cartelera de eventos', subtitle: 'Próximo módulo de exploración y filtros.' },
     },
+    // Autenticación y gestión de cuenta
     {
       path: '/login',
       name: 'login',
       meta: { guestOnly: true },
-      component: () => import('@/views/PlaceholderView.vue'),
-      props: { title: 'Iniciar sesión' },
+      component: () => import('@/views/auth/LoginView.vue'),
     },
     {
       path: '/register',
       name: 'register',
       meta: { guestOnly: true },
-      component: () => import('@/views/PlaceholderView.vue'),
-      props: { title: 'Crear cuenta' },
+      component: () => import('@/views/auth/RegisterView.vue'),
+    },
+    {
+      path: '/oauth/callback',
+      name: 'oauth-callback',
+      component: () => import('@/views/auth/OAuthCallbackView.vue'),
+    },
+    {
+      path: '/verify-email',
+      name: 'verify-email',
+      component: () => import('@/views/auth/VerifyEmailView.vue'),
+    },
+    {
+      path: '/forgot-password',
+      name: 'forgot-password',
+      meta: { guestOnly: true },
+      component: () => import('@/views/auth/ForgotPasswordView.vue'),
+    },
+    {
+      path: '/reset-password',
+      name: 'reset-password',
+      component: () => import('@/views/auth/ResetPasswordView.vue'),
     },
     {
       path: '/profile',
       name: 'profile',
       meta: { requiresAuth: true },
-      component: () => import('@/views/PlaceholderView.vue'),
-      props: { title: 'Mi perfil' },
+      component: () => import('@/views/auth/ProfileView.vue'),
     },
+    // Módulos de eventos y administración (Commit 10)
     {
       path: '/organizer/events',
       name: 'organizer-events',
