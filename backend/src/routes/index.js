@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
+import swaggerUi from 'swagger-ui-express';
+import { openApiSpec } from '../config/openapi.js';
 import authRoutes from './auth.routes.js';
 import categoryRoutes from './category.routes.js';
 import userRoutes from './user.routes.js';
@@ -19,6 +21,10 @@ router.get('/health', (req, res) => {
     timestamp: new Date().toISOString(),
   });
 });
+
+// Documentación interactiva OpenAPI / Swagger UI
+router.get('/openapi.json', (req, res) => res.json(openApiSpec));
+router.use('/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
 
 router.use('/auth', authRoutes);
 router.use('/categories', categoryRoutes);

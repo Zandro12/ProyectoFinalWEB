@@ -12,11 +12,16 @@ const router = createRouter({
       name: 'home',
       component: HomeView,
     },
+    // Exploración pública de eventos
     {
       path: '/events',
       name: 'events',
-      component: () => import('@/views/PlaceholderView.vue'),
-      props: { title: 'Cartelera de eventos', subtitle: 'Próximo módulo de exploración y filtros.' },
+      component: () => import('@/views/events/EventsListView.vue'),
+    },
+    {
+      path: '/events/:slug',
+      name: 'event-detail',
+      component: () => import('@/views/events/EventDetailView.vue'),
     },
     // Autenticación y gestión de cuenta
     {
@@ -58,20 +63,31 @@ const router = createRouter({
       meta: { requiresAuth: true },
       component: () => import('@/views/auth/ProfileView.vue'),
     },
-    // Módulos de eventos y administración (Commit 10)
+    // Panel de organizador
     {
       path: '/organizer/events',
       name: 'organizer-events',
       meta: { requiresAuth: true, roles: ['organizer', 'admin'] },
-      component: () => import('@/views/PlaceholderView.vue'),
-      props: { title: 'Gestión de mis eventos' },
+      component: () => import('@/views/organizer/OrganizerEventsView.vue'),
     },
+    {
+      path: '/organizer/events/new',
+      name: 'organizer-event-new',
+      meta: { requiresAuth: true, roles: ['organizer', 'admin'] },
+      component: () => import('@/views/organizer/EventFormView.vue'),
+    },
+    {
+      path: '/organizer/events/:id/edit',
+      name: 'organizer-event-edit',
+      meta: { requiresAuth: true, roles: ['organizer', 'admin'] },
+      component: () => import('@/views/organizer/EventFormView.vue'),
+    },
+    // Panel administrativo
     {
       path: '/admin',
       name: 'admin-panel',
       meta: { requiresAuth: true, roles: ['admin'] },
-      component: () => import('@/views/PlaceholderView.vue'),
-      props: { title: 'Panel administrativo' },
+      component: () => import('@/views/admin/AdminPanelView.vue'),
     },
     {
       path: '/:pathMatch(.*)*',

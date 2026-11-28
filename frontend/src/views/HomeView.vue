@@ -1,8 +1,15 @@
 <script setup>
+import { onMounted, ref } from 'vue';
 import { Sparkles, ShieldCheck, Ticket, CalendarSearch, ArrowRight } from '@lucide/vue';
+import EventCard from '@/components/events/EventCard.vue';
+import { api } from '@/services/api';
 import { useAuthStore } from '@/stores/auth.store';
 
 const auth = useAuthStore();
+
+const featuredEvents = ref([]);
+const categories = ref([]);
+const loading = ref(true);
 
 const highlights = [
   {
@@ -18,9 +25,24 @@ const highlights = [
   {
     icon: ShieldCheck,
     title: 'Organiza con control total',
-    description: 'Publica eventos con imágenes en la nube, administra aforos y descarga reportes.',
+    description: 'Publica eventos con imágenes en Cloudflare R2, administra aforos y descarga reportes.',
   },
 ];
+
+onMounted(async () => {
+  try {
+    const [evRes, catRes] = await Promise.all([
+      api.get('/events', { params: { limit: 3, upcoming: 'true', sortBy: 'date', sortOrder: 'asc' } }),
+      api.get('/categories', { params: { limit: 12 } }),
+    ]);
+    featuredEvents.value = evRes.data?.data?.items || [];
+    categories.value = catRes.data?.data?.items || [];
+  } catch {
+    // Si el backend no está encendido aún, el home igual renderiza sin fallar.
+  } finally {
+    loading.value = false;
+  }
+});
 </script>
 
 <template>
@@ -68,6 +90,39 @@ const highlights = [
             </RouterLink>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- Categorías rápidas -->
+    <section v-if="categories.length" class="border-b border-slate-200 bg-white">
+      <div class="mx-auto flex max-w-7xl items-center gap-2.5 overflow-x-auto px-4 py-4 sm:px-6 lg:px-8">
+        <span class="shrink-0 text-xs font-bold tracking-wide text-slate-400 uppercase">Categorías:</span>
+        <RouterLink
+          v-for="cat in categories"
+          :key="cat._id"
+          :to="{ name: 'events', query: { category: cat.slug } }"
+          class="inline-flex shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+        >
+          <span class="h-2 w-2 rounded-full" :style="{ backgroundColor: cat.color || '#4f46e5' }"></span>
+          {{ cat.name }}
+        </RouterLink>
+      </div>
+    </section>
+
+    <!-- Próximos eventos destacados -->
+    <section v-if="featuredEvents.length" class="mx-auto max-w-7xl px-4 pt-14 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-extrabold tracking-tight text-slate-900">Próximos eventos</h2>
+          <p class="mt-1 text-sm text-slate-600">Experiencias activas listas para descubrir y reservar.</p>
+        </div>
+        <RouterLink :to="{ name: 'events' }" class="text-sm font-semibold text-indigo-600 hover:text-indigo-700">
+          Ver toda la cartelera →
+        </RouterLink>
+      </div>
+
+      <div class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <EventCard v-for="ev in featuredEvents" :key="ev._id" :event="ev" />
       </div>
     </section>
 

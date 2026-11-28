@@ -1,0 +1,330 @@
+export const openApiSpec = {
+  openapi: '3.0.3',
+  info: {
+    title: 'EventHub API',
+    version: '1.0.0',
+    description:
+      'API REST de EventHub: autenticación segura (JWT + rotación de refresh tokens + Google OAuth 2.0), control de roles (RBAC), gestión de categorías, usuarios, eventos y almacenamiento en Cloudflare R2.',
+  },
+  servers: [{ url: '/api', description: 'Servidor API' }],
+  components: {
+    securitySchemes: {
+      bearerAuth: {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+      },
+    },
+  },
+  tags: [
+    { name: 'Health', description: 'Estado del servicio y conexión a MongoDB' },
+    { name: 'Auth', description: 'Registro, login, refresh tokens, Google OAuth, verificación y reset' },
+    { name: 'Categories', description: 'Consulta pública y administración de categorías' },
+    { name: 'Events', description: 'Exploración pública y gestión de eventos por organizadores' },
+    { name: 'Uploads', description: 'Almacenamiento de imágenes en Cloudflare R2' },
+    { name: 'Users (Admin)', description: 'Administración de usuarios y roles' },
+  ],
+  paths: {
+    '/health': {
+      get: {
+        tags: ['Health'],
+        summary: 'Verifica estado del servidor y conexión a MongoDB',
+        responses: { 200: { description: 'Servicio operativo' } },
+      },
+    },
+    '/auth/register': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Registra un usuario (attendee u organizer) y envía correo de verificación',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['name', 'email', 'password'],
+                properties: {
+                  name: { type: 'string', example: 'Alejandro Mora' },
+                  email: { type: 'string', format: 'email', example: 'alejandro@correo.com' },
+                  password: { type: 'string', example: 'ClaveSegura123' },
+                  role: { type: 'string', enum: ['attendee', 'organizer'] },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          201: { description: 'Usuario creado + cookie httpOnly refreshToken' },
+          409: { description: 'Email ya registrado' },
+        },
+      },
+    },
+    '/auth/login': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Inicia sesión con email y contraseña',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['email', 'password'],
+                properties: {
+                  email: { type: 'string', format: 'email' },
+                  password: { type: 'string' },
+                },
+              },
+            },
+          },
+        },
+        responses: { 200: { description: 'Sesión iniciada' }, 401: { description: 'Credenciales inválidas' } },
+      },
+    },
+    '/auth/refresh': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Rota el refresh token (cookie httpOnly) y emite un nuevo access token',
+        responses: { 200: { description: 'Tokens renovados' }, 401: { description: 'Sesión inválida o revocada' } },
+      },
+    },
+    '/auth/logout': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Revoca la sesión actual y limpia la cookie de refresh token',
+        responses: { 200: { description: 'Sesión cerrada' } },
+      },
+    },
+    '/auth/logout-all': {
+      post: {
+        tags: ['Auth'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Cierra todas las sesiones activas del usuario',
+        responses: { 200: { description: 'Sesiones revocadas' } },
+      },
+    },
+    '/auth/me': {
+      get: {
+        tags: ['Auth'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Obtiene el perfil del usuario autenticado',
+        responses: { 200: { description: 'Perfil actual' } },
+      },
+      patch: {
+        tags: ['Auth'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Actualiza nombre o avatar del usuario autenticado',
+        responses: { 200: { description: 'Perfil actualizado' } },
+      },
+    },
+    '/auth/change-password': {
+      post: {
+        tags: ['Auth'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Cambia la contraseña actual y revoca sesiones previas',
+        responses: { 200: { description: 'Contraseña actualizada' } },
+      },
+    },
+    '/auth/google': {
+      get: {
+        tags: ['Auth'],
+        summary: 'Inicia redirección OAuth 2.0 hacia Google con cookie anti-CSRF state',
+        responses: { 302: { description: 'Redirección a Google' } },
+      },
+      post: {
+        tags: ['Auth'],
+        summary: 'Autentica mediante ID Token de Google',
+        responses: { 200: { description: 'Autenticado con Google' } },
+      },
+    },
+    '/auth/verify-email': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Verifica el correo electrónico mediante token de un solo uso',
+        responses: { 200: { description: 'Correo verificado' }, 400: { description: 'Token inválido o vencido' } },
+      },
+    },
+    '/auth/resend-verification': {
+      post: {
+        tags: ['Auth'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Reenvía el correo de verificación de cuenta',
+        responses: { 200: { description: 'Correo enviado' } },
+      },
+    },
+    '/auth/forgot-password': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Envía correo con enlace temporal de recuperación de contraseña (Resend)',
+        responses: { 200: { description: 'Solicitud procesada' } },
+      },
+    },
+    '/auth/reset-password': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Restablece la contraseña validando e invalidando el token de un solo uso',
+        responses: { 200: { description: 'Contraseña restablecida' }, 400: { description: 'Token inválido' } },
+      },
+    },
+    '/categories': {
+      get: {
+        tags: ['Categories'],
+        summary: 'Lista categorías activas (admin puede incluir inactivas)',
+        responses: { 200: { description: 'Listado paginado de categorías' } },
+      },
+      post: {
+        tags: ['Categories'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Crea una nueva categoría (solo admin)',
+        responses: { 201: { description: 'Categoría creada' }, 403: { description: 'Sin permisos' } },
+      },
+    },
+    '/categories/{id}': {
+      get: {
+        tags: ['Categories'],
+        summary: 'Obtiene categoría por ID o slug',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'Categoría encontrada' } },
+      },
+      patch: {
+        tags: ['Categories'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Actualiza una categoría (solo admin)',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'Categoría actualizada' } },
+      },
+      delete: {
+        tags: ['Categories'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Elimina una categoría sin eventos asociados (solo admin)',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'Categoría eliminada' }, 409: { description: 'Tiene eventos asociados' } },
+      },
+    },
+    '/events': {
+      get: {
+        tags: ['Events'],
+        summary: 'Busca y filtra eventos publicados con paginación',
+        parameters: [
+          { name: 'search', in: 'query', schema: { type: 'string' } },
+          { name: 'category', in: 'query', schema: { type: 'string' } },
+          { name: 'location', in: 'query', schema: { type: 'string' } },
+          { name: 'dateFrom', in: 'query', schema: { type: 'string', format: 'date-time' } },
+          { name: 'dateTo', in: 'query', schema: { type: 'string', format: 'date-time' } },
+          { name: 'isFree', in: 'query', schema: { type: 'boolean' } },
+          { name: 'onlyAvailable', in: 'query', schema: { type: 'boolean' } },
+          { name: 'page', in: 'query', schema: { type: 'integer' } },
+          { name: 'limit', in: 'query', schema: { type: 'integer' } },
+        ],
+        responses: { 200: { description: 'Listado paginado de eventos' } },
+      },
+      post: {
+        tags: ['Events'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Crea un evento (organizer o admin)',
+        responses: { 201: { description: 'Evento creado' } },
+      },
+    },
+    '/events/mine': {
+      get: {
+        tags: ['Events'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Lista todos los eventos creados por el organizador autenticado',
+        responses: { 200: { description: 'Eventos del organizador' } },
+      },
+    },
+    '/events/{id}': {
+      get: {
+        tags: ['Events'],
+        summary: 'Obtiene el detalle de un evento por ID o slug',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'Detalle del evento' }, 404: { description: 'No encontrado' } },
+      },
+      patch: {
+        tags: ['Events'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Actualiza un evento propio (o cualquiera si es admin)',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'Evento actualizado' }, 403: { description: 'No propietario' } },
+      },
+      delete: {
+        tags: ['Events'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Elimina un evento sin reservaciones y limpia su imagen en R2',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'Evento eliminado' } },
+      },
+    },
+    '/events/{id}/publish': {
+      patch: {
+        tags: ['Events'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Publica un evento en borrador',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'Evento publicado' } },
+      },
+    },
+    '/events/{id}/cancel': {
+      patch: {
+        tags: ['Events'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Cancela un evento activo',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'Evento cancelado' } },
+      },
+    },
+    '/uploads/image': {
+      post: {
+        tags: ['Uploads'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Valida firma binaria y sube una imagen de evento a Cloudflare R2',
+        requestBody: {
+          required: true,
+          content: {
+            'multipart/form-data': {
+              schema: {
+                type: 'object',
+                properties: { image: { type: 'string', format: 'binary' } },
+              },
+            },
+          },
+        },
+        responses: { 201: { description: 'Imagen almacenada en R2' } },
+      },
+    },
+    '/uploads/presign': {
+      post: {
+        tags: ['Uploads'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Genera URL pre-firmada de subida directa a Cloudflare R2',
+        responses: { 200: { description: 'URL pre-firmada generada' } },
+      },
+    },
+    '/users': {
+      get: {
+        tags: ['Users (Admin)'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Lista usuarios con filtros por rol, estado, búsqueda y paginación (solo admin)',
+        responses: { 200: { description: 'Usuarios paginados' } },
+      },
+    },
+    '/users/{id}/role': {
+      patch: {
+        tags: ['Users (Admin)'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Actualiza el rol de un usuario (solo admin)',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'Rol actualizado' } },
+      },
+    },
+    '/users/{id}/status': {
+      patch: {
+        tags: ['Users (Admin)'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Activa o desactiva un usuario revocando sesiones si se desactiva (solo admin)',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'Estado actualizado' } },
+      },
+    },
+  },
+};
