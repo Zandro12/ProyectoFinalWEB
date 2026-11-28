@@ -3,6 +3,8 @@ import mongoose from 'mongoose';
 import authRoutes from './auth.routes.js';
 import categoryRoutes from './category.routes.js';
 import userRoutes from './user.routes.js';
+import eventRoutes from './event.routes.js';
+import uploadRoutes from './upload.routes.js';
 
 const router = Router();
 
@@ -21,5 +23,7 @@ router.get('/health', (req, res) => {
 router.use('/auth', authRoutes);
 router.use('/categories', categoryRoutes);
 router.use('/users', userRoutes);
+router.use('/events', eventRoutes);
+router.use('/uploads', uploadRoutes);
 
 export default router;

@@ -26,6 +26,12 @@ function normalize(err) {
   if (err.name === 'JsonWebTokenError') return new AppError('Token inválido', 401);
   if (err.name === 'TokenExpiredError') return new AppError('Token expirado', 401);
   if (err.type === 'entity.parse.failed') return new AppError('JSON malformado', 400);
+  if (err.name === 'MulterError') {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return new AppError('La imagen supera el tamaño máximo permitido (5 MB)', 400);
+    }
+    return new AppError(`Error al procesar el archivo: ${err.message}`, 400);
+  }
 
   return err;
 }

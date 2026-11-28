@@ -1,7 +1,8 @@
 import { connectDB, disconnectDB } from '../config/db.js';
 import { Category } from '../models/Category.js';
+import { Event } from '../models/Event.js';
 import { User } from '../models/User.js';
-import { ROLES } from './constants.js';
+import { EVENT_STATUS, ROLES } from './constants.js';
 import { slugify } from './pagination.js';
 
 export const DEFAULT_CATEGORIES = [
@@ -56,9 +57,9 @@ export async function seedInitialData() {
   const adminEmail = (process.env.SEED_ADMIN_EMAIL || 'admin@eventhub.local').toLowerCase();
   const adminPassword = process.env.SEED_ADMIN_PASSWORD || 'AdminEventHub123';
 
-  const existingAdmin = await User.findOne({ email: adminEmail });
-  if (!existingAdmin) {
-    await User.create({
+  let admin = await User.findOne({ email: adminEmail });
+  if (!admin) {
+    admin = await User.create({
       name: 'Administrador EventHub',
       email: adminEmail,
       password: adminPassword,
@@ -67,8 +68,78 @@ export async function seedInitialData() {
       isActive: true,
     });
     console.log(`[seed] Admin creado: ${adminEmail}`);
-  } else {
-    console.log(`[seed] Admin ya existe: ${adminEmail}`);
+  }
+
+  const orgEmail = 'organizador@eventhub.local';
+  let organizer = await User.findOne({ email: orgEmail });
+  if (!organizer) {
+    organizer = await User.create({
+      name: 'Productora EventHub CR',
+      email: orgEmail,
+      password: 'OrgEventHub123',
+      role: ROLES.ORGANIZER,
+      isEmailVerified: true,
+      isActive: true,
+    });
+    console.log(`[seed] Organizador demo creado: ${orgEmail}`);
+  }
+
+  if ((await Event.countDocuments()) === 0) {
+    const techCat = await Category.findOne({ slug: 'tecnologia-e-innovacion' });
+    const musicCat = await Category.findOne({ slug: 'conciertos-y-musica' });
+    const businessCat = await Category.findOne({ slug: 'negocios-y-networking' });
+
+    const daysFromNow = (d) => new Date(Date.now() + d * 24 * 60 * 60 * 1000);
+
+    await Event.create([
+      {
+        title: 'Costa Rica Full Stack Summit',
+        description:
+          'Conferencia anual sobre arquitectura moderna con Vue 3, Node.js, MongoDB y servicios serverless en la nube.',
+        category: techCat._id,
+        location: 'Centro de Convenciones, San José',
+        modality: 'hibrido',
+        date: daysFromNow(14),
+        endDate: daysFromNow(15),
+        capacity: 150,
+        availableSpots: 150,
+        price: 0,
+        currency: 'CRC',
+        status: EVENT_STATUS.PUBLISHED,
+        organizer: organizer._id,
+      },
+      {
+        title: 'Festival Sinfónico Indie Nocturno',
+        description:
+          'Una noche al aire libre con bandas nacionales e invitados especiales en formato acústico y sinfónico.',
+        category: musicCat._id,
+        location: 'Anfiteatro Parque Viva, Alajuela',
+        modality: 'presencial',
+        date: daysFromNow(25),
+        capacity: 300,
+        availableSpots: 300,
+        price: 15000,
+        currency: 'CRC',
+        status: EVENT_STATUS.PUBLISHED,
+        organizer: organizer._id,
+      },
+      {
+        title: 'Encuentro de Startups y Emprendimiento Tech',
+        description:
+          'Espacio de networking, rondas relámpago de pitch y paneles con fundadores de Centroamérica.',
+        category: businessCat._id,
+        location: 'Escazú Village, San José',
+        modality: 'presencial',
+        date: daysFromNow(32),
+        capacity: 80,
+        availableSpots: 80,
+        price: 5000,
+        currency: 'CRC',
+        status: EVENT_STATUS.PUBLISHED,
+        organizer: organizer._id,
+      },
+    ]);
+    console.log('[seed] 3 eventos iniciales creados');
   }
 
   console.log(`[seed] Categorías verificadas (${DEFAULT_CATEGORIES.length})`);
