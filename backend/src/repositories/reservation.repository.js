@@ -18,6 +18,8 @@ export const reservationRepository = {
     return populate ? q.populate(POPULATE_EVENT).populate(POPULATE_USER) : q;
   },
 
+  deleteById: (id) => Reservation.findByIdAndDelete(id),
+
   findActiveByEventAndUser: (eventId, userId) =>
     Reservation.findOne({ event: eventId, user: userId, status: RESERVATION_STATUS.CONFIRMED }),
 
