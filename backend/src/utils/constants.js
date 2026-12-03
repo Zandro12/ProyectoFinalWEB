@@ -22,3 +22,13 @@ export const EVENT_MODALITY = Object.freeze({
 });
 
 export const EVENT_MODALITY_VALUES = Object.values(EVENT_MODALITY);
+
+export const RESERVATION_STATUS = Object.freeze({
+  CONFIRMED: 'confirmed',
+  CANCELLED: 'cancelled',
+});
+
+export const RESERVATION_STATUS_VALUES = Object.values(RESERVATION_STATUS);
+
+// Máximo de espacios que un usuario puede reservar en una sola reservación.
+export const MAX_SPOTS_PER_RESERVATION = 10;
