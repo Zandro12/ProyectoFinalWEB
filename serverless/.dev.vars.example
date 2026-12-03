@@ -1,0 +1,2 @@
+# Copia este archivo como .dev.vars para probar el Worker en local con "npm run dev".
+REPORTS_WORKER_TOKEN=cambia_este_token_compartido

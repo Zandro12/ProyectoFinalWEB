@@ -22,6 +22,7 @@ export const openApiSpec = {
     { name: 'Categories', description: 'Consulta pública y administración de categorías' },
     { name: 'Events', description: 'Exploración pública y gestión de eventos por organizadores' },
     { name: 'Uploads', description: 'Almacenamiento de imágenes en Cloudflare R2' },
+    { name: 'Reports', description: 'Reportes PDF/CSV generados por un Cloudflare Worker y guardados en R2' },
     { name: 'Dashboard', description: 'Estadísticas con agregaciones de MongoDB para organizadores y administradores' },
     { name: 'Reviews', description: 'Comentarios y calificaciones de eventos con moderación' },
     { name: 'Tickets', description: 'Entradas digitales con código QR firmado y validación de acceso (check-in)' },
@@ -577,6 +578,55 @@ export const openApiSpec = {
           { name: 'limit', in: 'query', schema: { type: 'integer' } },
         ],
         responses: { 200: { description: 'Listado paginado' }, 403: { description: 'Solo administradores' } },
+      },
+    },
+    '/reports/events/{eventId}': {
+      post: {
+        tags: ['Reports'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Genera un reporte PDF o CSV del evento (organizador dueño o admin)',
+        description:
+          'El backend consulta MongoDB, invoca por HTTP al Cloudflare Worker (REPORTS_WORKER_URL), que genera el archivo y lo guarda en R2. Devuelve el metadato y una URL firmada temporal.',
+        parameters: [{ name: 'eventId', in: 'path', required: true, schema: { type: 'string' } }],
+        requestBody: {
+          content: {
+            'application/json': {
+              schema: { type: 'object', properties: { format: { type: 'string', enum: ['pdf', 'csv'], default: 'pdf' } } },
+            },
+          },
+        },
+        responses: {
+          201: { description: 'Reporte generado: report, downloadUrl y expiresIn' },
+          400: { description: 'Formato inválido' },
+          403: { description: 'No es el organizador del evento' },
+          404: { description: 'Evento no encontrado' },
+          502: { description: 'El Worker respondió con error o con datos inválidos' },
+          503: { description: 'Servicio de reportes no configurado' },
+          504: { description: 'El Worker no respondió a tiempo' },
+        },
+      },
+    },
+    '/reports/mine': {
+      get: {
+        tags: ['Reports'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Reportes del organizador (manuales y automáticos); el admin ve todos',
+        parameters: [
+          { name: 'event', in: 'query', schema: { type: 'string' } },
+          { name: 'format', in: 'query', schema: { type: 'string', enum: ['pdf', 'csv'] } },
+          { name: 'page', in: 'query', schema: { type: 'integer' } },
+          { name: 'limit', in: 'query', schema: { type: 'integer' } },
+        ],
+        responses: { 200: { description: 'Listado paginado de reportes' } },
+      },
+    },
+    '/reports/{id}/download': {
+      get: {
+        tags: ['Reports'],
+        security: [{ bearerAuth: [] }],
+        summary: 'URL firmada temporal (15 min) para descargar un reporte desde R2',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'downloadUrl y expiresIn' }, 403: { description: 'Sin permisos' }, 404: { description: 'No encontrado' } },
       },
     },
     '/uploads/image': {

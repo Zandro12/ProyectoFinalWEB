@@ -46,6 +46,13 @@ export const env = {
       process.env.GOOGLE_CALLBACK_URL || 'http://localhost:4000/api/auth/google/callback',
   },
 
+  // Cloudflare Worker de reportes (función serverless en serverless/).
+  reports: {
+    workerUrl: (process.env.REPORTS_WORKER_URL || '').replace(/\/+$/, ''),
+    workerToken: process.env.REPORTS_WORKER_TOKEN,
+    timeoutMs: Number(process.env.REPORTS_WORKER_TIMEOUT_MS) || 20000,
+  },
+
   r2: {
     accountId: process.env.R2_ACCOUNT_ID,
     accessKeyId: process.env.R2_ACCESS_KEY_ID,

@@ -11,6 +11,7 @@ import reservationRoutes from './reservation.routes.js';
 import ticketRoutes from './ticket.routes.js';
 import reviewRoutes from './review.routes.js';
 import dashboardRoutes from './dashboard.routes.js';
+import reportRoutes from './report.routes.js';
 
 const router = Router();
 
@@ -39,5 +40,6 @@ router.use('/reservations', reservationRoutes);
 router.use('/tickets', ticketRoutes);
 router.use('/reviews', reviewRoutes);
 router.use('/dashboard', dashboardRoutes);
+router.use('/reports', reportRoutes);
 
 export default router;

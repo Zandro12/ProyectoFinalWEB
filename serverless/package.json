@@ -1,0 +1,15 @@
+{
+  "name": "eventhub-reports-worker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cloudflare Worker de EventHub: genera reportes PDF/CSV de eventos y los guarda en Cloudflare R2",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "tail": "wrangler tail"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

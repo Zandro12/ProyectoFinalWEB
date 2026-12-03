@@ -1,0 +1,15 @@
+# Cloudflare Worker de reportes de EventHub.
+# El endpoint https://eventhub-reports.<tu-subdominio>.workers.dev actúa como API Gateway
+# y la función fetch() de src/index.js como función serverless.
+
+name = "eventhub-reports"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+# Bucket de Cloudflare R2 donde se guardan los reportes (carpeta reports/).
+[[r2_buckets]]
+binding = "REPORTS_BUCKET"
+bucket_name = "eventhub"
+
+# El token compartido NO se escribe aquí. Se registra como secreto:
+#   npx wrangler secret put REPORTS_WORKER_TOKEN
