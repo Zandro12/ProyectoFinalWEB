@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { Event } from '../models/Event.js';
+import { EVENT_STATUS } from '../utils/constants.js';
 
 const DEFAULT_POPULATE = [
   { path: 'category', select: 'name slug icon color isActive' },
@@ -25,6 +26,27 @@ export const eventRepository = {
   },
 
   deleteById: (id) => Event.findByIdAndDelete(id),
+
+  /**
+   * Descuenta espacios de forma ATÓMICA. La condición y el decremento ocurren en una sola operación
+   * de MongoDB, por lo que dos peticiones simultáneas por el último cupo nunca pueden ganar ambas.
+   * Devuelve el evento actualizado o null si no cumple (no publicado, ya inició o sin cupo suficiente).
+   */
+  reserveSpots: (id, quantity) =>
+    Event.findOneAndUpdate(
+      {
+        _id: id,
+        status: EVENT_STATUS.PUBLISHED,
+        date: { $gt: new Date() },
+        availableSpots: { $gte: quantity },
+      },
+      { $inc: { availableSpots: -quantity } },
+      { returnDocument: 'after' }
+    ),
+
+  // Devuelve espacios al evento (cancelación de reservación o compensación de un error) de forma atómica.
+  releaseSpots: (id, quantity) =>
+    Event.updateOne({ _id: id }, { $inc: { availableSpots: quantity } }),
 
   async findPaginated({ filter = {}, sort = { date: 1 }, skip = 0, limit = 12 }) {
     const [items, total] = await Promise.all([
