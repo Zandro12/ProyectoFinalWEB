@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { EVENT_STATUS_VALUES, RESERVATION_STATUS_VALUES } from '../utils/constants.js';
+import { CRON_JOB_VALUES, CRON_STATUS_VALUES, CRON_TRIGGER_VALUES } from '../models/CronLog.js';
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i, 'Identificador inválido');
 const dateText = z
@@ -47,4 +48,17 @@ export const adminReservationsSchema = z.object({
     from: dateText.optional(),
     to: dateText.optional(),
   }),
+});
+
+export const cronLogsSchema = z.object({
+  query: z.object({
+    ...paging,
+    job: z.enum(CRON_JOB_VALUES).optional(),
+    status: z.enum(CRON_STATUS_VALUES).optional(),
+    trigger: z.enum(CRON_TRIGGER_VALUES).optional(),
+  }),
+});
+
+export const runCronJobSchema = z.object({
+  params: z.object({ job: z.enum(CRON_JOB_VALUES, { error: 'Tarea desconocida' }) }),
 });

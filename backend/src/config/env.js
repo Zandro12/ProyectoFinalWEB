@@ -46,6 +46,19 @@ export const env = {
       process.env.GOOGLE_CALLBACK_URL || 'http://localhost:4000/api/auth/google/callback',
   },
 
+  // Tareas programadas (cron jobs). Las expresiones se configuran por entorno.
+  cron: {
+    enabled: process.env.CRON_ENABLED !== 'false',
+    timezone: process.env.CRON_TIMEZONE || 'America/Costa_Rica',
+    // Reporte diario de eventos activos: por defecto todos los días a las 11:00 PM.
+    reportsSchedule: process.env.CRON_REPORTS_SCHEDULE || '0 23 * * *',
+    // Recordatorios: por defecto cada hora en punto.
+    remindersSchedule: process.env.CRON_REMINDERS_SCHEDULE || '0 * * * *',
+    reportFormat: process.env.CRON_REPORT_FORMAT === 'csv' ? 'csv' : 'pdf',
+    // Se recuerdan los eventos que inician dentro de esta cantidad de horas.
+    reminderWindowHours: Number(process.env.CRON_REMINDER_HOURS) || 24,
+  },
+
   // Cloudflare Worker de reportes (función serverless en serverless/).
   reports: {
     workerUrl: (process.env.REPORTS_WORKER_URL || '').replace(/\/+$/, ''),

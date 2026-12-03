@@ -629,6 +629,30 @@ export const openApiSpec = {
         responses: { 200: { description: 'downloadUrl y expiresIn' }, 403: { description: 'Sin permisos' }, 404: { description: 'No encontrado' } },
       },
     },
+    '/dashboard/cron-logs': {
+      get: {
+        tags: ['Dashboard'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Historial de ejecuciones de los cron jobs y su programación vigente (admin)',
+        parameters: [
+          { name: 'job', in: 'query', schema: { type: 'string', enum: ['daily-reports', 'event-reminders'] } },
+          { name: 'status', in: 'query', schema: { type: 'string', enum: ['running', 'success', 'partial', 'failed'] } },
+          { name: 'trigger', in: 'query', schema: { type: 'string', enum: ['schedule', 'manual'] }, description: 'schedule = ejecutada automáticamente por el reloj' },
+          { name: 'page', in: 'query', schema: { type: 'integer' } },
+          { name: 'limit', in: 'query', schema: { type: 'integer' } },
+        ],
+        responses: { 200: { description: 'items, pagination y schedules' }, 403: { description: 'Solo administradores' } },
+      },
+    },
+    '/dashboard/cron-jobs/{job}/run': {
+      post: {
+        tags: ['Dashboard'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Ejecuta una tarea programada manualmente para una demostración (admin)',
+        parameters: [{ name: 'job', in: 'path', required: true, schema: { type: 'string', enum: ['daily-reports', 'event-reminders'] } }],
+        responses: { 200: { description: 'Ejecución registrada en CronLog con trigger manual' }, 400: { description: 'Tarea desconocida' } },
+      },
+    },
     '/uploads/image': {
       post: {
         tags: ['Uploads'],

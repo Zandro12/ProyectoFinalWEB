@@ -53,6 +53,8 @@ const reservationSchema = new mongoose.Schema(
       enum: RESERVATION_STATUS_VALUES,
       default: RESERVATION_STATUS.CONFIRMED,
     },
+    // Marca de que ya se envió el recordatorio del evento (evita enviarlo dos veces).
+    reminderSentAt: { type: Date, default: null },
     cancelledAt: { type: Date, default: null },
     cancelledBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   },
@@ -73,6 +75,8 @@ const reservationSchema = new mongoose.Schema(
 reservationSchema.index({ user: 1, createdAt: -1 });
 // Reservaciones de un evento filtradas por estado (panel del organizador y dashboards).
 reservationSchema.index({ event: 1, status: 1, createdAt: -1 });
+// Búsqueda de reservaciones confirmadas pendientes de recordatorio (cron job).
+reservationSchema.index({ event: 1, status: 1, reminderSentAt: 1 });
 // Una sola reservación ACTIVA por usuario y evento. Es parcial para permitir volver a reservar tras cancelar.
 reservationSchema.index(
   { event: 1, user: 1 },

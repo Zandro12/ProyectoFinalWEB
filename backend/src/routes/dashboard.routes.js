@@ -9,6 +9,8 @@ import {
   adminDashboardSchema,
   adminEventsSchema,
   adminReservationsSchema,
+  cronLogsSchema,
+  runCronJobSchema,
 } from '../validators/dashboard.validator.js';
 
 const router = Router();
@@ -32,5 +34,10 @@ router.get(
   validate(adminReservationsSchema),
   h(c.listReservations)
 );
+
+// Historial de ejecuciones de las tareas programadas (evidencia para la defensa)
+router.get('/cron-logs', authorize(ROLES.ADMIN), validate(cronLogsSchema), h(c.cronLogs));
+// Ejecución manual de una tarea para demostraciones (queda registrada con trigger "manual")
+router.post('/cron-jobs/:job/run', authorize(ROLES.ADMIN), validate(runCronJobSchema), h(c.runCronJob));
 
 export default router;
