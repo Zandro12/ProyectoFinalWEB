@@ -29,6 +29,18 @@ function sendSafe(message) {
   return send(message).catch(() => null);
 }
 
+// Arma y envía un correo sin permitir que un error (de plantilla o del proveedor) afecte al flujo principal.
+function sendBuilt(to, build) {
+  try {
+    return sendSafe({ to, ...build() });
+  } catch (err) {
+    console.error('[mail] No se pudo construir el correo:', err.message);
+    return Promise.resolve(null);
+  }
+}
+
+const plain = (doc) => (doc?.toObject ? doc.toObject() : doc);
+
 export const mailService = {
   send,
   sendSafe,
@@ -45,5 +57,56 @@ export const mailService = {
 
   sendPasswordChangedEmail(user) {
     return sendSafe({ to: user.email, ...templates.passwordChanged({ name: user.name }) });
+  },
+
+  // Confirmación de reservación con detalles del evento y códigos de las entradas digitales.
+  sendReservationConfirmation(user, event, reservation, tickets = []) {
+    return sendBuilt(user.email, () =>
+      templates.reservationConfirmed({
+        name: user.name,
+        event: plain(event),
+        reservation: plain(reservation),
+        tickets: tickets.map(plain),
+        url: `${env.clientUrl}/my-reservations`,
+      })
+    );
+  },
+
+  // Confirmación de cancelación de una reservación.
+  sendReservationCancelled(user, event, reservation, { cancelledByAdmin = false } = {}) {
+    return sendBuilt(user.email, () =>
+      templates.reservationCancelled({
+        name: user.name,
+        event: plain(event),
+        reservation: plain(reservation),
+        cancelledByAdmin,
+        url: `${env.clientUrl}/events`,
+      })
+    );
+  },
+
+  // Recordatorio para asistentes con reservación activa en un evento próximo.
+  sendEventReminder(user, event, reservation) {
+    return sendBuilt(user.email, () =>
+      templates.eventReminder({
+        name: user.name,
+        event: plain(event),
+        reservation: plain(reservation),
+        url: `${env.clientUrl}/my-reservations`,
+      })
+    );
+  },
+
+  // Aviso al organizador de que se generó un reporte (lo usa el cron job diario).
+  sendReportGenerated(organizer, event, report, metrics) {
+    return sendBuilt(organizer.email, () =>
+      templates.reportGenerated({
+        name: organizer.name,
+        event: plain(event),
+        report: plain(report),
+        metrics,
+        url: `${env.clientUrl}/organizer/dashboard`,
+      })
+    );
   },
 };

@@ -1,11 +1,21 @@
 import { reservationRepository } from '../repositories/reservation.repository.js';
 import { eventRepository } from '../repositories/event.repository.js';
 import { ticketService } from './ticket.service.js';
+import { mailService } from './mail.service.js';
 import { AppError } from '../utils/AppError.js';
 import { EVENT_STATUS, RESERVATION_STATUS, ROLES } from '../utils/constants.js';
 import { parsePagination, buildPaginatedResponse } from '../utils/pagination.js';
 
 const idOf = (value) => String(value?._id || value);
+
+// Los correos son secundarios: cualquier fallo (síncrono o asíncrono) se registra y nunca afecta la operación.
+function notify(send) {
+  try {
+    Promise.resolve(send()).catch((err) => console.error('[mail] Falló el envío:', err.message));
+  } catch (err) {
+    console.error('[mail] Falló el envío:', err.message);
+  }
+}
 
 function assertEventOwnerOrAdmin(event, user) {
   if (user.role !== ROLES.ADMIN && idOf(event.organizer) !== idOf(user._id)) {
@@ -71,15 +81,19 @@ export const reservationService = {
 
     // Entradas digitales con QR (una por espacio). Si falla la emisión se deshace todo para no dejar
     // reservaciones sin entradas ni espacios descontados.
+    let tickets;
     try {
-      const tickets = await ticketService.issueForReservation(reservation);
-      return { reservation, tickets };
+      tickets = await ticketService.issueForReservation(reservation);
     } catch (err) {
       await ticketService.discardForReservation(reservation._id);
       await reservationRepository.deleteById(reservation._id);
       await eventRepository.releaseSpots(event._id, quantity);
       throw err;
     }
+
+    // Correo de confirmación sin esperar al proveedor: un fallo de envío nunca afecta la reservación.
+    notify(() => mailService.sendReservationConfirmation(currentUser, updatedEvent, reservation, tickets));
+    return { reservation, tickets };
   },
 
   async listMine(query = {}, currentUser) {
@@ -156,6 +170,15 @@ export const reservationService = {
     // Solo quien ganó la cancelación llega aquí: se invalidan las entradas y los espacios se devuelven una vez.
     await ticketService.invalidateForReservation(reservation._id);
     await eventRepository.releaseSpots(reservation.event, reservation.quantity);
+
+    // Aviso al dueño de la reservación (aunque la haya cancelado un administrador).
+    if (cancelled.user?.email) {
+      notify(() =>
+        mailService.sendReservationCancelled(cancelled.user, cancelled.event, cancelled, {
+          cancelledByAdmin: !isOwner,
+        })
+      );
+    }
     return cancelled;
   },
 };
