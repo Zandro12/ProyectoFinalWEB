@@ -2,10 +2,12 @@ import { reservationService } from '../services/reservation.service.js';
 
 export const reservationController = {
   async create(req, res) {
-    const reservation = await reservationService.create(req.body, req.user);
-    res
-      .status(201)
-      .json({ success: true, message: 'Reservación creada correctamente', data: { reservation } });
+    const { reservation, tickets } = await reservationService.create(req.body, req.user);
+    res.status(201).json({
+      success: true,
+      message: 'Reservación creada correctamente',
+      data: { reservation, tickets },
+    });
   },
 
   async listMine(req, res) {
