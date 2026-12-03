@@ -44,6 +44,10 @@ export const eventRepository = {
       { returnDocument: 'after' }
     ),
 
+  // Guarda el promedio y la cantidad de calificaciones calculados con la agregación de reseñas.
+  setRatingStats: (id, { averageRating, ratingsCount }) =>
+    Event.updateOne({ _id: id }, { $set: { averageRating, ratingsCount } }),
+
   // Devuelve espacios al evento (cancelación de reservación o compensación de un error) de forma atómica.
   releaseSpots: (id, quantity) =>
     Event.updateOne({ _id: id }, { $inc: { availableSpots: quantity } }),

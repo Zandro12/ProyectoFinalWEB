@@ -22,6 +22,7 @@ export const openApiSpec = {
     { name: 'Categories', description: 'Consulta pública y administración de categorías' },
     { name: 'Events', description: 'Exploración pública y gestión de eventos por organizadores' },
     { name: 'Uploads', description: 'Almacenamiento de imágenes en Cloudflare R2' },
+    { name: 'Reviews', description: 'Comentarios y calificaciones de eventos con moderación' },
     { name: 'Tickets', description: 'Entradas digitales con código QR firmado y validación de acceso (check-in)' },
     { name: 'Reservations', description: 'Reservaciones atómicas con control de concurrencia y cancelación' },
     { name: 'Users (Admin)', description: 'Administración de usuarios y roles' },
@@ -406,6 +407,115 @@ export const openApiSpec = {
         summary: 'Detalle de una entrada por ID o código (dueño, organizador del evento o admin)',
         parameters: [{ name: 'idOrCode', in: 'path', required: true, schema: { type: 'string' } }],
         responses: { 200: { description: 'Detalle de la entrada' }, 404: { description: 'No encontrada' } },
+      },
+    },
+    '/reviews': {
+      post: {
+        tags: ['Reviews'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Publica una calificación (1 a 5) y comentario; exige reservación confirmada en el evento',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['eventId', 'rating'],
+                properties: {
+                  eventId: { type: 'string' },
+                  rating: { type: 'integer', minimum: 1, maximum: 5 },
+                  comment: { type: 'string', maxLength: 1000 },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          201: { description: 'Reseña publicada; se recalcula averageRating y ratingsCount del evento' },
+          400: { description: 'Datos inválidos' },
+          403: { description: 'No tiene una reservación confirmada en el evento' },
+          404: { description: 'Evento no encontrado' },
+          409: { description: 'Ya existe una reseña del usuario para el evento' },
+        },
+      },
+    },
+    '/reviews/mine': {
+      get: {
+        tags: ['Reviews'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Reseñas publicadas por el usuario autenticado',
+        parameters: [
+          { name: 'page', in: 'query', schema: { type: 'integer' } },
+          { name: 'limit', in: 'query', schema: { type: 'integer' } },
+        ],
+        responses: { 200: { description: 'Listado paginado' } },
+      },
+    },
+    '/reviews/event/{eventId}': {
+      get: {
+        tags: ['Reviews'],
+        summary: 'Reseñas públicas (visibles) de un evento con resumen del promedio y distribución',
+        parameters: [
+          { name: 'eventId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'rating', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 5 } },
+          { name: 'sort', in: 'query', schema: { type: 'string', enum: ['recent', 'highest', 'lowest'] } },
+          { name: 'page', in: 'query', schema: { type: 'integer' } },
+          { name: 'limit', in: 'query', schema: { type: 'integer' } },
+        ],
+        responses: { 200: { description: 'items, pagination, summary, myReview y canReview' }, 404: { description: 'Evento no encontrado' } },
+      },
+    },
+    '/reviews/moderation': {
+      get: {
+        tags: ['Reviews'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Lista reseñas para moderación (admin): visibles y ocultas',
+        parameters: [
+          { name: 'status', in: 'query', schema: { type: 'string', enum: ['all', 'visible', 'hidden'] } },
+          { name: 'event', in: 'query', schema: { type: 'string' } },
+          { name: 'rating', in: 'query', schema: { type: 'integer' } },
+          { name: 'search', in: 'query', schema: { type: 'string' } },
+          { name: 'page', in: 'query', schema: { type: 'integer' } },
+          { name: 'limit', in: 'query', schema: { type: 'integer' } },
+        ],
+        responses: { 200: { description: 'Listado paginado' }, 403: { description: 'Solo administradores' } },
+      },
+    },
+    '/reviews/{id}': {
+      patch: {
+        tags: ['Reviews'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Edita la reseña propia (calificación y/o comentario)',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'Reseña actualizada' }, 403: { description: 'No es el autor' } },
+      },
+      delete: {
+        tags: ['Reviews'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Elimina una reseña (autor o administrador)',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'Reseña eliminada' }, 403: { description: 'No tiene permisos' } },
+      },
+    },
+    '/reviews/{id}/moderation': {
+      patch: {
+        tags: ['Reviews'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Oculta o vuelve a mostrar una reseña (admin); recalcula el promedio del evento',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['isHidden'],
+                properties: { isHidden: { type: 'boolean' }, reason: { type: 'string', maxLength: 300 } },
+              },
+            },
+          },
+        },
+        responses: { 200: { description: 'Reseña moderada' }, 403: { description: 'Solo administradores' } },
       },
     },
     '/uploads/image': {

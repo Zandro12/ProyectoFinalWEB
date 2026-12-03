@@ -40,3 +40,5 @@ export const TICKET_STATUS = Object.freeze({
 });
 
 export const TICKET_STATUS_VALUES = Object.values(TICKET_STATUS);
+
+export const REVIEW_COMMENT_MAX_LENGTH = 1000;
