@@ -1,5 +1,6 @@
 import { reservationRepository } from '../repositories/reservation.repository.js';
 import { eventRepository } from '../repositories/event.repository.js';
+import { ticketService } from './ticket.service.js';
 import { AppError } from '../utils/AppError.js';
 import { EVENT_STATUS, RESERVATION_STATUS, ROLES } from '../utils/constants.js';
 import { parsePagination, buildPaginatedResponse } from '../utils/pagination.js';
@@ -48,8 +49,9 @@ export const reservationService = {
       );
     }
 
+    let reservation;
     try {
-      return await reservationRepository.create({
+      reservation = await reservationRepository.create({
         event: updatedEvent._id,
         user: currentUser._id,
         quantity,
@@ -64,6 +66,18 @@ export const reservationService = {
       if (err.code === 11000 && err.keyPattern?.event && err.keyPattern?.user) {
         throw AppError.conflict('Ya tienes una reservación activa para este evento');
       }
+      throw err;
+    }
+
+    // Entradas digitales con QR (una por espacio). Si falla la emisión se deshace todo para no dejar
+    // reservaciones sin entradas ni espacios descontados.
+    try {
+      const tickets = await ticketService.issueForReservation(reservation);
+      return { reservation, tickets };
+    } catch (err) {
+      await ticketService.discardForReservation(reservation._id);
+      await reservationRepository.deleteById(reservation._id);
+      await eventRepository.releaseSpots(event._id, quantity);
       throw err;
     }
   },
@@ -132,11 +146,15 @@ export const reservationService = {
     if (event && event.date <= new Date()) {
       throw AppError.badRequest('No se puede cancelar una reservación una vez que el evento ya inició');
     }
+    if (await ticketService.hasUsedForReservation(reservation._id)) {
+      throw AppError.conflict('No se puede cancelar: ya se utilizó al menos una entrada de esta reservación');
+    }
 
     const cancelled = await reservationRepository.markCancelled(reservation._id, currentUser._id);
     if (!cancelled) throw AppError.conflict('La reservación ya fue cancelada');
 
-    // Solo quien ganó la cancelación llega aquí, por lo que los espacios se devuelven exactamente una vez.
+    // Solo quien ganó la cancelación llega aquí: se invalidan las entradas y los espacios se devuelven una vez.
+    await ticketService.invalidateForReservation(reservation._id);
     await eventRepository.releaseSpots(reservation.event, reservation.quantity);
     return cancelled;
   },
