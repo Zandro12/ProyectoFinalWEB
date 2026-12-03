@@ -22,6 +22,7 @@ export const openApiSpec = {
     { name: 'Categories', description: 'Consulta pública y administración de categorías' },
     { name: 'Events', description: 'Exploración pública y gestión de eventos por organizadores' },
     { name: 'Uploads', description: 'Almacenamiento de imágenes en Cloudflare R2' },
+    { name: 'Dashboard', description: 'Estadísticas con agregaciones de MongoDB para organizadores y administradores' },
     { name: 'Reviews', description: 'Comentarios y calificaciones de eventos con moderación' },
     { name: 'Tickets', description: 'Entradas digitales con código QR firmado y validación de acceso (check-in)' },
     { name: 'Reservations', description: 'Reservaciones atómicas con control de concurrencia y cancelación' },
@@ -516,6 +517,66 @@ export const openApiSpec = {
           },
         },
         responses: { 200: { description: 'Reseña moderada' }, 403: { description: 'Solo administradores' } },
+      },
+    },
+    '/dashboard/organizer': {
+      get: {
+        tags: ['Dashboard'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Dashboard del organizador: eventos, reservaciones, ocupación, ingresos estimados y serie reciente',
+        description:
+          'Un organizador ve solo sus eventos. Un administrador ve toda la plataforma o, con organizerId, los de un organizador. La ocupación considera eventos publicados y finalizados.',
+        parameters: [
+          { name: 'days', in: 'query', schema: { type: 'integer', minimum: 7, maximum: 90, default: 30 }, description: 'Días de la serie de reservaciones recientes' },
+          { name: 'eventsLimit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 50, default: 10 }, description: 'Cantidad de eventos en la ocupación por evento' },
+          { name: 'organizerId', in: 'query', schema: { type: 'string' }, description: 'Solo administradores' },
+        ],
+        responses: { 200: { description: 'Estadísticas del organizador' }, 403: { description: 'Sin permisos' } },
+      },
+    },
+    '/dashboard/admin': {
+      get: {
+        tags: ['Dashboard'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Estadísticas generales de la plataforma (admin)',
+        parameters: [{ name: 'days', in: 'query', schema: { type: 'integer', minimum: 7, maximum: 90, default: 30 } }],
+        responses: { 200: { description: 'Usuarios por rol, eventos por estado y categoría, reservaciones, ocupación, reseñas' }, 403: { description: 'Solo administradores' } },
+      },
+    },
+    '/dashboard/admin/events': {
+      get: {
+        tags: ['Dashboard'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Listado administrativo de todos los eventos con filtros y paginación',
+        parameters: [
+          { name: 'status', in: 'query', schema: { type: 'string', enum: ['draft', 'published', 'cancelled', 'completed'] } },
+          { name: 'category', in: 'query', schema: { type: 'string' } },
+          { name: 'organizer', in: 'query', schema: { type: 'string' } },
+          { name: 'search', in: 'query', schema: { type: 'string' } },
+          { name: 'from', in: 'query', schema: { type: 'string', example: '2026-12-01' } },
+          { name: 'to', in: 'query', schema: { type: 'string', example: '2026-12-31' } },
+          { name: 'page', in: 'query', schema: { type: 'integer' } },
+          { name: 'limit', in: 'query', schema: { type: 'integer' } },
+        ],
+        responses: { 200: { description: 'Listado paginado con ocupación y reservaciones por evento' }, 403: { description: 'Solo administradores' } },
+      },
+    },
+    '/dashboard/admin/reservations': {
+      get: {
+        tags: ['Dashboard'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Listado administrativo de todas las reservaciones con filtros y paginación',
+        parameters: [
+          { name: 'status', in: 'query', schema: { type: 'string', enum: ['confirmed', 'cancelled'] } },
+          { name: 'event', in: 'query', schema: { type: 'string' } },
+          { name: 'user', in: 'query', schema: { type: 'string' } },
+          { name: 'search', in: 'query', schema: { type: 'string' }, description: 'Código de reservación (prefijo)' },
+          { name: 'from', in: 'query', schema: { type: 'string' } },
+          { name: 'to', in: 'query', schema: { type: 'string' } },
+          { name: 'page', in: 'query', schema: { type: 'integer' } },
+          { name: 'limit', in: 'query', schema: { type: 'integer' } },
+        ],
+        responses: { 200: { description: 'Listado paginado' }, 403: { description: 'Solo administradores' } },
       },
     },
     '/uploads/image': {

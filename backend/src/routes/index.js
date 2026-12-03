@@ -10,6 +10,7 @@ import uploadRoutes from './upload.routes.js';
 import reservationRoutes from './reservation.routes.js';
 import ticketRoutes from './ticket.routes.js';
 import reviewRoutes from './review.routes.js';
+import dashboardRoutes from './dashboard.routes.js';
 
 const router = Router();
 
@@ -37,5 +38,6 @@ router.use('/uploads', uploadRoutes);
 router.use('/reservations', reservationRoutes);
 router.use('/tickets', ticketRoutes);
 router.use('/reviews', reviewRoutes);
+router.use('/dashboard', dashboardRoutes);
 
 export default router;

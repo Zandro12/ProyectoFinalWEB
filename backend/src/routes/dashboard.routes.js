@@ -1,0 +1,36 @@
+import { Router } from 'express';
+import { dashboardController as c } from '../controllers/dashboard.controller.js';
+import { asyncHandler as h } from '../utils/asyncHandler.js';
+import { validate } from '../middlewares/validate.js';
+import { authenticate, authorize } from '../middlewares/auth.js';
+import { ROLES } from '../utils/constants.js';
+import {
+  organizerDashboardSchema,
+  adminDashboardSchema,
+  adminEventsSchema,
+  adminReservationsSchema,
+} from '../validators/dashboard.validator.js';
+
+const router = Router();
+
+router.use(authenticate);
+
+// Estadísticas del organizador (sus eventos) o de la plataforma si lo consulta un administrador
+router.get(
+  '/organizer',
+  authorize(ROLES.ORGANIZER, ROLES.ADMIN),
+  validate(organizerDashboardSchema),
+  h(c.organizer)
+);
+
+// Estadísticas generales de la plataforma y listados administrativos
+router.get('/admin', authorize(ROLES.ADMIN), validate(adminDashboardSchema), h(c.admin));
+router.get('/admin/events', authorize(ROLES.ADMIN), validate(adminEventsSchema), h(c.listEvents));
+router.get(
+  '/admin/reservations',
+  authorize(ROLES.ADMIN),
+  validate(adminReservationsSchema),
+  h(c.listReservations)
+);
+
+export default router;
