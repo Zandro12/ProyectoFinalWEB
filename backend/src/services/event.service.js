@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { eventRepository } from '../repositories/event.repository.js';
 import { categoryRepository } from '../repositories/category.repository.js';
 import { storageService } from './storage.service.js';
+import { ticketService } from './ticket.service.js';
 import { AppError } from '../utils/AppError.js';
 import { EVENT_STATUS, ROLES } from '../utils/constants.js';
 import { escapeRegex, parsePagination, buildPaginatedResponse } from '../utils/pagination.js';
@@ -254,6 +255,9 @@ export const eventService = {
         { $set: { status: 'cancelled', cancelledAt: new Date() } }
       );
     }
+
+    // Las entradas digitales vigentes del evento dejan de ser válidas.
+    await ticketService.invalidateForEvent(event._id);
 
     return eventRepository.findById(event._id);
   },
