@@ -22,6 +22,7 @@ export const openApiSpec = {
     { name: 'Categories', description: 'Consulta pública y administración de categorías' },
     { name: 'Events', description: 'Exploración pública y gestión de eventos por organizadores' },
     { name: 'Uploads', description: 'Almacenamiento de imágenes en Cloudflare R2' },
+    { name: 'Reservations', description: 'Reservaciones atómicas con control de concurrencia y cancelación' },
     { name: 'Users (Admin)', description: 'Administración de usuarios y roles' },
   ],
   paths: {
@@ -271,6 +272,85 @@ export const openApiSpec = {
         summary: 'Cancela un evento activo',
         parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
         responses: { 200: { description: 'Evento cancelado' } },
+      },
+    },
+    '/reservations': {
+      post: {
+        tags: ['Reservations'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Reserva espacios en un evento (attendee). Descuento atómico sin sobreventa',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['eventId'],
+                properties: {
+                  eventId: { type: 'string', example: '665f1c2e8a1b2c3d4e5f6a7b' },
+                  quantity: { type: 'integer', minimum: 1, maximum: 10, default: 1 },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          201: { description: 'Reservación creada' },
+          400: { description: 'Evento no publicado, ya inició o datos inválidos' },
+          403: { description: 'Solo los asistentes pueden reservar' },
+          404: { description: 'Evento no encontrado' },
+          409: { description: 'Sin cupo suficiente o reservación activa duplicada' },
+        },
+      },
+    },
+    '/reservations/mine': {
+      get: {
+        tags: ['Reservations'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Historial de reservaciones del usuario autenticado',
+        parameters: [
+          { name: 'status', in: 'query', schema: { type: 'string', enum: ['confirmed', 'cancelled'] } },
+          { name: 'page', in: 'query', schema: { type: 'integer' } },
+          { name: 'limit', in: 'query', schema: { type: 'integer' } },
+        ],
+        responses: { 200: { description: 'Listado paginado de reservaciones propias' } },
+      },
+    },
+    '/reservations/event/{eventId}': {
+      get: {
+        tags: ['Reservations'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Reservaciones de un evento (organizador dueño o admin)',
+        parameters: [
+          { name: 'eventId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'status', in: 'query', schema: { type: 'string', enum: ['confirmed', 'cancelled'] } },
+          { name: 'page', in: 'query', schema: { type: 'integer' } },
+          { name: 'limit', in: 'query', schema: { type: 'integer' } },
+        ],
+        responses: { 200: { description: 'Listado paginado' }, 403: { description: 'No es el organizador del evento' } },
+      },
+    },
+    '/reservations/{id}': {
+      get: {
+        tags: ['Reservations'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Detalle de una reservación (dueño, organizador del evento o admin)',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'Detalle de la reservación' }, 404: { description: 'No encontrada' } },
+      },
+    },
+    '/reservations/{id}/cancel': {
+      patch: {
+        tags: ['Reservations'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Cancela una reservación antes de que inicie el evento y devuelve los espacios',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          200: { description: 'Reservación cancelada' },
+          400: { description: 'El evento ya inició' },
+          403: { description: 'No es el dueño de la reservación' },
+          409: { description: 'Ya estaba cancelada' },
+        },
       },
     },
     '/uploads/image': {
