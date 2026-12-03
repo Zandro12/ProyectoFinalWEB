@@ -7,6 +7,7 @@ import categoryRoutes from './category.routes.js';
 import userRoutes from './user.routes.js';
 import eventRoutes from './event.routes.js';
 import uploadRoutes from './upload.routes.js';
+import reservationRoutes from './reservation.routes.js';
 
 const router = Router();
 
@@ -31,5 +32,6 @@ router.use('/categories', categoryRoutes);
 router.use('/users', userRoutes);
 router.use('/events', eventRoutes);
 router.use('/uploads', uploadRoutes);
+router.use('/reservations', reservationRoutes);
 
 export default router;
