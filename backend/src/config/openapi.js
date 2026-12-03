@@ -22,6 +22,7 @@ export const openApiSpec = {
     { name: 'Categories', description: 'Consulta pública y administración de categorías' },
     { name: 'Events', description: 'Exploración pública y gestión de eventos por organizadores' },
     { name: 'Uploads', description: 'Almacenamiento de imágenes en Cloudflare R2' },
+    { name: 'Tickets', description: 'Entradas digitales con código QR firmado y validación de acceso (check-in)' },
     { name: 'Reservations', description: 'Reservaciones atómicas con control de concurrencia y cancelación' },
     { name: 'Users (Admin)', description: 'Administración de usuarios y roles' },
   ],
@@ -278,7 +279,7 @@ export const openApiSpec = {
       post: {
         tags: ['Reservations'],
         security: [{ bearerAuth: [] }],
-        summary: 'Reserva espacios en un evento (attendee). Descuento atómico sin sobreventa',
+        summary: 'Reserva espacios en un evento (attendee). Descuento atómico sin sobreventa y emisión de entradas con QR',
         requestBody: {
           required: true,
           content: {
@@ -351,6 +352,60 @@ export const openApiSpec = {
           403: { description: 'No es el dueño de la reservación' },
           409: { description: 'Ya estaba cancelada' },
         },
+      },
+    },
+    '/tickets/mine': {
+      get: {
+        tags: ['Tickets'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Entradas digitales (con QR) del usuario autenticado',
+        parameters: [
+          { name: 'status', in: 'query', schema: { type: 'string', enum: ['valid', 'used', 'cancelled'] } },
+          { name: 'reservation', in: 'query', schema: { type: 'string' } },
+          { name: 'page', in: 'query', schema: { type: 'integer' } },
+          { name: 'limit', in: 'query', schema: { type: 'integer' } },
+        ],
+        responses: { 200: { description: 'Listado paginado de entradas' } },
+      },
+    },
+    '/tickets/validate': {
+      post: {
+        tags: ['Tickets'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Valida y consume una entrada en puerta (organizador dueño del evento o admin)',
+        description:
+          'Verifica la firma del QR y cambia la entrada de valid a used con una operación atómica: un mismo QR no puede usarse dos veces.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['code'],
+                properties: {
+                  code: { type: 'string', description: 'Contenido del QR (EH1.<código>.<firma>) o el código UUID de la entrada' },
+                  eventId: { type: 'string', description: 'Opcional: exige que la entrada pertenezca a este evento' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: 'Entrada válida, ingreso registrado' },
+          400: { description: 'QR inválido/alterado o entrada de otro evento' },
+          403: { description: 'No es el organizador del evento' },
+          404: { description: 'La entrada no existe' },
+          409: { description: 'Entrada ya utilizada o cancelada' },
+        },
+      },
+    },
+    '/tickets/{idOrCode}': {
+      get: {
+        tags: ['Tickets'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Detalle de una entrada por ID o código (dueño, organizador del evento o admin)',
+        parameters: [{ name: 'idOrCode', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'Detalle de la entrada' }, 404: { description: 'No encontrada' } },
       },
     },
     '/uploads/image': {
