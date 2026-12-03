@@ -82,6 +82,20 @@ const router = createRouter({
       meta: { requiresAuth: true, roles: ['organizer', 'admin'] },
       component: () => import('@/views/organizer/EventFormView.vue'),
     },
+    // Reservaciones y entradas del asistente
+    {
+      path: '/my-reservations',
+      name: 'my-reservations',
+      meta: { requiresAuth: true },
+      component: () => import('@/views/reservations/MyReservationsView.vue'),
+    },
+    // Dashboard del organizador (estadísticas, validador de entradas QR y reportes)
+    {
+      path: '/organizer/dashboard',
+      name: 'organizer-dashboard',
+      meta: { requiresAuth: true, roles: ['organizer', 'admin'] },
+      component: () => import('@/views/organizer/OrganizerDashboardView.vue'),
+    },
     // Panel administrativo
     {
       path: '/admin',

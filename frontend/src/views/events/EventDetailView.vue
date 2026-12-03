@@ -11,12 +11,17 @@ import {
   UserCircle2,
   Loader2,
   AlertTriangle,
+  Star,
 } from '@lucide/vue';
+import ReservationBox from '@/components/reservations/ReservationBox.vue';
+import EventReviews from '@/components/reviews/EventReviews.vue';
+import StarRating from '@/components/ui/StarRating.vue';
 import { api, getErrorMessage } from '@/services/api';
 import { useAuthStore } from '@/stores/auth.store';
 import {
   formatDateTime,
   formatPrice,
+  hasEventStarted,
   EVENT_STATUS_META,
   MODALITY_LABELS,
 } from '@/utils/formatters';
@@ -28,6 +33,7 @@ const auth = useAuthStore();
 const event = ref(null);
 const loading = ref(true);
 const errorMsg = ref('');
+const reviewsReloadKey = ref(0);
 
 const canEdit = computed(() => {
   if (!auth.isAuthenticated || !event.value) return false;
@@ -40,7 +46,7 @@ const statusBadge = computed(
   () => EVENT_STATUS_META[event.value?.status] || EVENT_STATUS_META.published
 );
 
-onMounted(async () => {
+async function loadEvent() {
   try {
     const { data } = await api.get(`/events/${route.params.slug}`);
     event.value = data.data.event;
@@ -49,7 +55,21 @@ onMounted(async () => {
   } finally {
     loading.value = false;
   }
-});
+}
+
+// Recarga silenciosa (sin spinner) para refrescar cupos y promedio tras reservar o calificar.
+// También se recargan las reseñas: al reservar, el usuario ya puede calificar.
+async function refreshEvent({ reloadReviews = false } = {}) {
+  if (reloadReviews) reviewsReloadKey.value += 1;
+  try {
+    const { data } = await api.get(`/events/${route.params.slug}`);
+    event.value = data.data.event;
+  } catch {
+    // se conserva la información ya mostrada
+  }
+}
+
+onMounted(loadEvent);
 </script>
 
 <template>
@@ -117,6 +137,20 @@ onMounted(async () => {
               {{ event.title }}
             </h1>
 
+            <a
+              v-if="event.ratingsCount > 0"
+              href="#reviews-title"
+              class="mt-2 inline-flex items-center gap-2 text-sm text-slate-600 hover:text-indigo-600"
+            >
+              <StarRating :model-value="event.averageRating" readonly size="sm" />
+              <span class="font-bold text-slate-900">{{ event.averageRating.toFixed(1) }}</span>
+              <span>({{ event.ratingsCount }} {{ event.ratingsCount === 1 ? 'calificación' : 'calificaciones' }})</span>
+            </a>
+            <p v-else class="mt-2 inline-flex items-center gap-1.5 text-xs text-slate-400">
+              <Star class="h-3.5 w-3.5" />
+              Aún sin calificaciones
+            </p>
+
             <div
               v-if="event.status === 'cancelled'"
               class="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"
@@ -154,6 +188,9 @@ onMounted(async () => {
             Editar evento
           </RouterLink>
         </div>
+
+        <!-- Comentarios y calificaciones -->
+        <EventReviews :event-id="event._id" :reload-key="reviewsReloadKey" @changed="refreshEvent()" />
       </div>
 
       <!-- Tarjeta lateral de información y cupos -->
@@ -213,7 +250,7 @@ onMounted(async () => {
             <p class="mt-1.5 text-xs text-slate-500">{{ event.occupancyRate || 0 }}% de ocupación</p>
           </div>
 
-          <!-- CTA de reservación (se conecta al módulo de reservaciones en la Parte 2) -->
+          <!-- Reservación -->
           <div v-if="!auth.isAuthenticated">
             <RouterLink
               :to="{ name: 'login', query: { redirect: route.fullPath } }"
@@ -229,18 +266,25 @@ onMounted(async () => {
             Este evento no admite reservaciones en estado {{ statusBadge.label.toLowerCase() }}.
           </div>
           <div
+            v-else-if="hasEventStarted(event.date)"
+            class="rounded-xl bg-slate-100 p-3 text-center text-xs font-semibold text-slate-600"
+          >
+            Este evento ya inició: las reservaciones están cerradas.
+          </div>
+          <div
+            v-else-if="!auth.isAttendee"
+            class="rounded-xl bg-slate-100 p-3 text-center text-xs font-semibold text-slate-600"
+          >
+            Solo las cuentas de asistente pueden reservar espacios.
+          </div>
+          <div
             v-else-if="event.availableSpots === 0"
             class="rounded-xl bg-rose-50 p-3 text-center text-xs font-semibold text-rose-700"
           >
             Cupos agotados
           </div>
-          <div
-            v-else
-            id="reservation-slot"
-            class="rounded-xl border border-indigo-100 bg-indigo-50/70 p-3.5 text-center text-xs text-indigo-900"
-          >
-            <p class="font-semibold">Espacios disponibles para reservar</p>
-            <p class="mt-0.5 text-indigo-700">Módulo de confirmación y entrada QR listo para integrar.</p>
+          <div v-else id="reservation-slot">
+            <ReservationBox :event="event" @reserved="refreshEvent({ reloadReviews: true })" />
           </div>
         </div>
       </aside>

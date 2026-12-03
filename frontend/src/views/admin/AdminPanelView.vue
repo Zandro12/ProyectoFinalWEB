@@ -1,8 +1,12 @@
 <script setup>
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import {
   Tag,
   Users,
+  BarChart3,
+  CalendarDays,
+  ShieldAlert,
+  Clock,
   Plus,
   Pencil,
   Trash2,
@@ -12,6 +16,10 @@ import {
   XCircle,
 } from '@lucide/vue';
 import PaginationBar from '@/components/ui/PaginationBar.vue';
+import AdminStatsTab from '@/components/admin/AdminStatsTab.vue';
+import AdminEventsTab from '@/components/admin/AdminEventsTab.vue';
+import AdminModerationTab from '@/components/admin/AdminModerationTab.vue';
+import AdminCronTab from '@/components/admin/AdminCronTab.vue';
 import { api, getErrorMessage } from '@/services/api';
 import { useAuthStore } from '@/stores/auth.store';
 import { useToastStore } from '@/stores/toast.store';
@@ -20,7 +28,7 @@ import { formatDateTime } from '@/utils/formatters';
 const auth = useAuthStore();
 const toast = useToastStore();
 
-const activeTab = ref('categories'); // categories | users
+const activeTab = ref('stats'); // stats | events | moderation | cron | categories | users
 
 // --- Categorías ---
 const categories = ref([]);
@@ -144,6 +152,15 @@ async function handleToggleUserStatus(u) {
   }
 }
 
+const tabs = computed(() => [
+  { id: 'stats', label: 'Estadísticas', icon: BarChart3 },
+  { id: 'events', label: 'Eventos y reservaciones', icon: CalendarDays },
+  { id: 'moderation', label: 'Moderación', icon: ShieldAlert },
+  { id: 'cron', label: 'Cron jobs', icon: Clock },
+  { id: 'categories', label: `Categorías (${categories.value.length})`, icon: Tag },
+  { id: 'users', label: `Usuarios y roles (${userPagination.value?.total ?? users.value.length})`, icon: Users },
+]);
+
 onMounted(() => {
   loadCategories();
   loadUsers();
@@ -157,43 +174,37 @@ onMounted(() => {
         Panel administrativo
       </h1>
       <p class="mt-1 text-sm text-slate-600">
-        Administra categorías oficiales del catálogo, usuarios, organizadores y permisos del sistema.
+        Estadísticas de la plataforma, eventos y reservaciones, moderación de comentarios, tareas programadas, categorías y usuarios.
       </p>
     </div>
 
     <!-- Pestañas -->
-    <div class="mt-6 inline-flex rounded-xl border border-slate-200 bg-white p-1">
+    <div class="mt-6 flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1 sm:inline-flex">
       <button
+        v-for="tab in tabs"
+        :key="tab.id"
         type="button"
         class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition"
         :class="
-          activeTab === 'categories'
+          activeTab === tab.id
             ? 'bg-indigo-600 text-white shadow-xs'
             : 'text-slate-600 hover:text-slate-900'
         "
-        @click="activeTab = 'categories'"
+        @click="activeTab = tab.id"
       >
-        <Tag class="h-4 w-4" />
-        Categorías ({{ categories.length }})
-      </button>
-
-      <button
-        type="button"
-        class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition"
-        :class="
-          activeTab === 'users'
-            ? 'bg-indigo-600 text-white shadow-xs'
-            : 'text-slate-600 hover:text-slate-900'
-        "
-        @click="activeTab = 'users'"
-      >
-        <Users class="h-4 w-4" />
-        Usuarios y roles ({{ userPagination?.total ?? users.length }})
+        <component :is="tab.icon" class="h-4 w-4" />
+        {{ tab.label }}
       </button>
     </div>
 
+    <!-- Estadísticas, eventos y reservaciones, moderación y cron jobs (cada pestaña carga sus datos al abrirse) -->
+    <AdminStatsTab v-if="activeTab === 'stats'" />
+    <AdminEventsTab v-else-if="activeTab === 'events'" />
+    <AdminModerationTab v-else-if="activeTab === 'moderation'" />
+    <AdminCronTab v-else-if="activeTab === 'cron'" />
+
     <!-- TAB 1: CATEGORÍAS -->
-    <div v-if="activeTab === 'categories'" class="mt-6 grid gap-6 lg:grid-cols-3">
+    <div v-else-if="activeTab === 'categories'" class="mt-6 grid gap-6 lg:grid-cols-3">
       <form class="card h-fit space-y-4 p-6" @submit.prevent="saveCategory">
         <h2 class="text-base font-bold text-slate-900">
           {{ editingCategoryId ? 'Editar categoría' : 'Nueva categoría' }}

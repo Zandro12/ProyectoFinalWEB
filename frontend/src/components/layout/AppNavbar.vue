@@ -10,6 +10,8 @@ import {
   Shield,
   LayoutDashboard,
   MailWarning,
+  Ticket,
+  BarChart3,
 } from '@lucide/vue';
 import { useAuthStore } from '@/stores/auth.store';
 import { useToastStore } from '@/stores/toast.store';
@@ -104,6 +106,26 @@ async function handleResendVerification() {
         </RouterLink>
 
         <RouterLink
+          v-if="auth.isAttendee"
+          :to="{ name: 'my-reservations' }"
+          class="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+          active-class="bg-indigo-50 text-indigo-700"
+        >
+          <Ticket class="h-4 w-4" />
+          Mis reservaciones
+        </RouterLink>
+
+        <RouterLink
+          v-if="auth.canManageEvents"
+          :to="{ name: 'organizer-dashboard' }"
+          class="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+          active-class="bg-indigo-50 text-indigo-700"
+        >
+          <BarChart3 class="h-4 w-4" />
+          Dashboard
+        </RouterLink>
+
+        <RouterLink
           v-if="auth.isAdmin"
           :to="{ name: 'admin-panel' }"
           class="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
@@ -173,6 +195,24 @@ async function handleResendVerification() {
           @click="mobileOpen = false"
         >
           Mis eventos (Organizador)
+        </RouterLink>
+
+        <RouterLink
+          v-if="auth.isAttendee"
+          :to="{ name: 'my-reservations' }"
+          class="rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+          @click="mobileOpen = false"
+        >
+          Mis reservaciones y entradas
+        </RouterLink>
+
+        <RouterLink
+          v-if="auth.canManageEvents"
+          :to="{ name: 'organizer-dashboard' }"
+          class="rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+          @click="mobileOpen = false"
+        >
+          Dashboard del organizador
         </RouterLink>
 
         <RouterLink
