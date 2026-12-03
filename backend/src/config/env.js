@@ -25,6 +25,15 @@ export const env = {
     refreshExpires: process.env.JWT_REFRESH_EXPIRES || '7d',
   },
 
+  // Secreto para firmar el contenido de los códigos QR de las entradas (HMAC-SHA256).
+  // Si no se define TICKET_SECRET se reutiliza el secreto de acceso JWT.
+  tickets: {
+    secret:
+      process.env.TICKET_SECRET ||
+      process.env.JWT_ACCESS_SECRET ||
+      'dev_ticket_secret_cambiar',
+  },
+
   mail: {
     resendApiKey: process.env.RESEND_API_KEY,
     from: process.env.MAIL_FROM || 'EventHub <onboarding@resend.dev>',
