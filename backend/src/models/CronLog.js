@@ -25,6 +25,7 @@ const cronLogSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
+    suppressReservedKeysWarning: true, // el campo "errors" es intencional (lista de errores de la ejecución)
     toJSON: {
       virtuals: true,
       versionKey: false,

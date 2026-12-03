@@ -24,3 +24,6 @@ Thumbs.db
 # Cloudflare Workers
 .wrangler/
 .dev.vars
+
+# Pruebas
+coverage/

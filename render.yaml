@@ -1,0 +1,59 @@
+# Blueprint de Render para el backend de EventHub.
+# En Render: New → Blueprint → seleccionar este repositorio. Los valores con sync:false se piden en el panel.
+services:
+  - type: web
+    name: eventhub-api
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: CLIENT_URL # URL del frontend desplegado (sin barra final)
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: TICKET_SECRET
+        generateValue: true
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_CALLBACK_URL # https://<api>.onrender.com/api/auth/google/callback
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET
+        value: eventhub
+      - key: R2_PUBLIC_URL
+        sync: false
+      - key: REPORTS_WORKER_URL # https://eventhub-reports.<subdominio>.workers.dev
+        sync: false
+      - key: REPORTS_WORKER_TOKEN # el mismo valor registrado con "wrangler secret put"
+        sync: false
+      - key: CRON_ENABLED
+        value: "true"
+      - key: CRON_TIMEZONE
+        value: America/Costa_Rica
+      - key: CRON_REPORTS_SCHEDULE
+        value: "0 23 * * *"
+      - key: CRON_REMINDERS_SCHEDULE
+        value: "0 * * * *"
