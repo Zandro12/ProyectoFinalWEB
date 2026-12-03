@@ -2,7 +2,8 @@ import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import { ROLES, ROLE_VALUES } from '../utils/constants.js';
 
-const SALT_ROUNDS = 12;
+// En pruebas se usa un costo mínimo para que la suite sea rápida; en producción siempre 12.
+const SALT_ROUNDS = process.env.NODE_ENV === 'test' ? 4 : 12;
 
 const userSchema = new mongoose.Schema(
   {

@@ -19,7 +19,7 @@ app.use(
     credentials: true, // permite cookies (refresh token)
   })
 );
-app.use(morgan(env.isProd ? 'combined' : 'dev')); // logging de peticiones
+app.use(morgan(env.isProd ? 'combined' : 'dev', { skip: () => env.isTest })); // logging (apagado en pruebas)
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
