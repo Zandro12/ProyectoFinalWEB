@@ -32,3 +32,11 @@ export const RESERVATION_STATUS_VALUES = Object.values(RESERVATION_STATUS);
 
 // Máximo de espacios que un usuario puede reservar en una sola reservación.
 export const MAX_SPOTS_PER_RESERVATION = 10;
+
+export const TICKET_STATUS = Object.freeze({
+  VALID: 'valid',
+  USED: 'used',
+  CANCELLED: 'cancelled',
+});
+
+export const TICKET_STATUS_VALUES = Object.values(TICKET_STATUS);
