@@ -82,6 +82,14 @@ onMounted(async () => {
             </RouterLink>
 
             <RouterLink
+              v-else-if="auth.isAdmin"
+              :to="{ name: 'admin-panel' }"
+              class="inline-flex items-center justify-center rounded-xl border border-white/20 bg-white/10 px-6 py-3 text-base font-semibold text-white backdrop-blur transition hover:bg-white/20"
+            >
+              Ir a mi panel de administrador
+            </RouterLink>
+
+            <RouterLink
               v-else-if="auth.canManageEvents"
               :to="{ name: 'organizer-events' }"
               class="inline-flex items-center justify-center rounded-xl border border-white/20 bg-white/10 px-6 py-3 text-base font-semibold text-white backdrop-blur transition hover:bg-white/20"
