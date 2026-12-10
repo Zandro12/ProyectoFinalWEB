@@ -94,20 +94,7 @@ Marca cada una cuando la tengas. Usa el nombre sugerido para el archivo.
 ### 2.10 Documentación y despliegue (Commit 20)
 - OpenAPI completo en `/api/docs`, diagramas en `docs/`, configuración de despliegue (`render.yaml`, `vercel.json`, `wrangler.toml`).
 
-## 3. Preguntas probables en la defensa
-
-| Pregunta | Respuesta corta |
-|---|---|
-| ¿Cómo evitan la sobreventa? | Descuento atómico condicionado con `$inc` en una sola operación de MongoDB + índice único parcial + compensaciones. |
-| ¿Por qué no usar transacciones? | La operación atómica de un solo documento ya garantiza el invariante; evita requerir réplica y es más rápida. Las compensaciones cubren los pasos posteriores. |
-| ¿Qué pasa si falla el correo? | Nada: se registra el error y la operación principal continúa. |
-| ¿Cómo evitan que un QR se falsifique o se use dos veces? | Firma HMAC-SHA256 verificada en tiempo constante y consumo atómico `valid → used`. |
-| ¿Cómo se protege el Worker? | Token Bearer compartido (secreto de Wrangler), comparación en tiempo constante, validación de payload y límite de tamaño. |
-| ¿Cómo garantizan que el cron no duplica trabajo? | Bloqueo por ejecución en `cronlogs` y reserva atómica de cada recordatorio. |
-| ¿Cómo se maneja la sesión? | Access token de 15 min + refresh token rotativo en cookie `httpOnly`; si se reutiliza un refresh viejo se rechaza. |
-| ¿Cómo comprueban que todo funciona? | Suite automatizada (`npm test`) y evidencia en `cronlogs`. |
-
-## 4. Reparto sugerido para exponer
+## 3. Reparto sugerido para exponer
 
 | Quién | Tema |
 |---|---|
