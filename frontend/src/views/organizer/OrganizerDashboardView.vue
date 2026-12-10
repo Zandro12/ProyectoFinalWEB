@@ -1,4 +1,7 @@
 <script setup>
+// Dashboard de analíticas para organizador (sus propios eventos) y admin
+// (toda la plataforma, mismo endpoint con alcance ampliado por el backend).
+// Incluye también el validador de entradas QR y el panel de generación de reportes.
 import { computed, onMounted, ref } from 'vue';
 import {
   CalendarCheck,
@@ -33,6 +36,8 @@ const stats = ref(null);
 const loading = ref(true);
 const days = ref(30);
 
+// Trae las métricas del dashboard (GET /dashboard/organizer) para el rango
+// de días seleccionado: eventos, reservaciones, ocupación, ingresos y serie reciente.
 async function load() {
   loading.value = true;
   try {
@@ -55,16 +60,19 @@ const eventOptions = computed(() => {
   return [...map.values()].sort((a, b) => a.title.localeCompare(b.title, 'es'));
 });
 
+// Texto de ingresos estimados, concatenando montos cuando hay más de una moneda.
 const revenueText = computed(() => {
   const list = stats.value?.revenue.estimated || [];
   if (!list.length) return formatMoney(0);
   return list.map((r) => formatMoney(r.amount, r.currency)).join(' + ');
 });
 
+// Adapta la serie temporal de reservaciones al formato {date, value} que espera MiniBarChart.
 const chartPoints = computed(() =>
   (stats.value?.recentSeries.points || []).map((p) => ({ date: p.date, value: p.reservations }))
 );
 
+// Color de la barra de ocupación según qué tan lleno está el evento (rojo/ámbar/índigo).
 const occupancyColor = (pct) => (pct >= 90 ? 'bg-rose-500' : pct >= 60 ? 'bg-amber-500' : 'bg-indigo-600');
 
 onMounted(load);

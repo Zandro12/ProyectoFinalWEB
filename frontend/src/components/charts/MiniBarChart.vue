@@ -8,14 +8,18 @@ const props = defineProps({
   height: { type: Number, default: 120 },
 });
 
+// Valor máximo de la serie, usado para escalar la altura de las barras (evita división por 0).
 const max = computed(() => Math.max(1, ...props.points.map((p) => p.value)));
+// Suma total de la serie, mostrada como resumen del periodo.
 const total = computed(() => props.points.reduce((acc, p) => acc + p.value, 0));
 
+/** Calcula la altura (%) de una barra en proporción al valor máximo de la serie. */
 function barHeight(value) {
   if (!value) return '2px';
   return `${Math.max(6, (value / max.value) * 100)}%`;
 }
 
+/** Convierte una fecha ISO (YYYY-MM-DD) a formato corto DD/MM para las etiquetas del eje. */
 function shortDate(iso) {
   const [, m, d] = String(iso).split('-');
   return `${d}/${m}`;

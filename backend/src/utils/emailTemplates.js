@@ -1,8 +1,11 @@
 // Plantillas HTML de correo. Estilos en línea para compatibilidad con clientes de email.
+// Usadas por mail.service.js, que las envía a través de la API de Resend.
 
+/** Escapa caracteres HTML peligrosos antes de insertar texto dinámico en las plantillas (evita inyección HTML). */
 const escape = (s = '') =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
+/** Envoltorio HTML común (cabecera, tarjeta blanca, pie) que todas las plantillas de correo comparten. */
 export function layout(title, content) {
   return `<!DOCTYPE html>
 <html lang="es"><body style="margin:0;background:#f4f4f7;font-family:Arial,Helvetica,sans-serif;color:#1f2937">
@@ -21,6 +24,7 @@ export function layout(title, content) {
 </body></html>`;
 }
 
+/** Botón de llamado a la acción con enlace de respaldo en texto plano, por si el botón no se renderiza. */
 export function button(url, label) {
   return `<p style="margin:24px 0"><a href="${escape(url)}" style="background:#4f46e5;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:bold">${escape(label)}</a></p>
 <p style="font-size:12px;color:#6b7280">Si el botón no funciona, copia este enlace:<br>${escape(url)}</p>`;
@@ -37,12 +41,14 @@ const dateFormatter = new Intl.DateTimeFormat('es-CR', {
   timeZone: TIMEZONE,
 });
 
+/** Formatea una fecha en español de Costa Rica (ej. "lunes 1 de enero de 2026, 7:00 p.m."). */
 export function formatDateTime(value) {
   if (!value) return 'Por confirmar';
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? 'Por confirmar' : dateFormatter.format(date);
 }
 
+/** Formatea un monto como moneda local (ej. "₡15 000"); si la moneda no es válida, cae a "monto CRC". */
 export function formatMoney(amount = 0, currency = 'CRC') {
   try {
     return new Intl.NumberFormat('es-CR', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount);
@@ -72,12 +78,14 @@ function eventCard(event = {}) {
   </table>`;
 }
 
+/** Resumen corto de la reservación (código, cantidad de espacios y total pagado). */
 function reservationSummary(reservation = {}) {
   return `<p style="margin:0 0 4px;font-size:14px">Código de reservación: <strong>${escape(reservation.code)}</strong></p>
   <p style="margin:0 0 4px;font-size:14px">Espacios reservados: <strong>${escape(reservation.quantity)}</strong></p>
   <p style="margin:0 0 4px;font-size:14px">Total: <strong>${escape(formatMoney(reservation.totalPrice, reservation.currency))}</strong></p>`;
 }
 
+/** Tabla con el código de cada entrada emitida (el QR en sí se descarga desde la app, aquí solo se lista el código). */
 function ticketList(tickets = []) {
   if (!tickets.length) return '';
   return `<h2 style="font-size:16px;margin:24px 0 8px">Tus entradas digitales</h2>
@@ -92,6 +100,8 @@ function ticketList(tickets = []) {
   </table>`;
 }
 
+// Una función por cada tipo de correo que envía el sistema; cada una arma el
+// asunto y el HTML final combinando layout(), eventCard(), etc.
 export const templates = {
   verifyEmail: ({ name, url }) => ({
     subject: 'Verifica tu correo en EventHub',

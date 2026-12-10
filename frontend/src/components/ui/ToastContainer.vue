@@ -1,9 +1,13 @@
 <script setup>
+// Contenedor global de notificaciones "toast" (montado una sola vez en
+// App.vue): lee la cola reactiva de toast.store y la renderiza en la esquina
+// inferior derecha con animación de entrada/salida.
 import { CheckCircle2, AlertCircle, Info, X } from '@lucide/vue';
 import { useToastStore } from '@/stores/toast.store';
 
 const toast = useToastStore();
 
+// Clases de color según el tipo de notificación.
 const styles = {
   success: 'border-emerald-200 bg-emerald-50 text-emerald-900',
   error: 'border-rose-200 bg-rose-50 text-rose-900',

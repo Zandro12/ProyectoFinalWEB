@@ -1,3 +1,5 @@
+// Esquemas Zod para /api/reports: generación (PDF/CSV vía Cloudflare Worker + R2)
+// y consulta del historial de reportes de un organizador.
 import { z } from 'zod';
 import { REPORT_FORMAT_VALUES } from '../models/Report.js';
 

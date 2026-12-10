@@ -1,4 +1,7 @@
 <script setup>
+// Pestaña del Panel de Administrador que muestra la programación vigente de los
+// cron jobs (reportes diarios, recordatorios de eventos) y el historial de sus
+// ejecuciones, permitiendo filtrarlas y dispararlas manualmente antes de su hora.
 import { onMounted, reactive, ref } from 'vue';
 import { Clock, Play, Loader2, RefreshCw, Zap, UserRound } from '@lucide/vue';
 import PaginationBar from '@/components/ui/PaginationBar.vue';
@@ -31,6 +34,10 @@ const SUMMARY_LABELS = {
   alreadyClaimed: 'Ya enviados',
 };
 
+/**
+ * Carga la programación de los cron jobs y una página del historial de
+ * ejecuciones (CronLog) aplicando los filtros activos (tarea, estado, origen).
+ */
 async function load() {
   loading.value = true;
   try {
@@ -49,11 +56,16 @@ async function load() {
   }
 }
 
+// Reinicia a la primera página antes de volver a cargar con los filtros nuevos.
 function search() {
   filters.page = 1;
   load();
 }
 
+/**
+ * Dispara manualmente (fuera de su horario) el job seleccionado en `toRun`
+ * y refresca el historial para mostrar la nueva ejecución (trigger: 'manual').
+ */
 async function runNow() {
   running.value = true;
   try {
@@ -69,8 +81,10 @@ async function runNow() {
   }
 }
 
+// Filtra el resumen numérico de una ejecución a solo las claves que tienen etiqueta legible.
 const summaryEntries = (log) => Object.entries(log.summary || {}).filter(([k]) => SUMMARY_LABELS[k]);
 
+// Formatea una duración en milisegundos a texto legible (ms o segundos).
 function duration(ms) {
   if (!ms) return '< 1 s';
   return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;

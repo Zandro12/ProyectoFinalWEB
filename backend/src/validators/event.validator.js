@@ -1,3 +1,5 @@
+// Esquemas Zod para /api/events: listado con filtros públicos y CRUD del
+// organizador (crear, actualizar, publicar/cancelar, eliminar).
 import { z } from 'zod';
 import { EVENT_MODALITY_VALUES, EVENT_STATUS_VALUES } from '../utils/constants.js';
 
@@ -72,6 +74,7 @@ export const eventIdParamSchema = z.object({
   params: z.object({ id: objectId }),
 });
 
+// El body es opcional: se puede cancelar un evento sin dar motivo.
 export const cancelEventSchema = z.object({
   params: z.object({ id: objectId }),
   body: z

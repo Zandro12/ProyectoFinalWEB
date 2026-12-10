@@ -1,4 +1,7 @@
 <script setup>
+// Vista del asistente (rol 'attendee') con su historial de reservaciones.
+// Desde aquí se descargan/consultan las entradas QR de cada reservación
+// (TicketsModal) y se puede cancelar una reservación antes de que el evento inicie.
 import { onMounted, reactive, ref } from 'vue';
 import { Calendar, MapPin, QrCode, Loader2, Ban, CalendarX } from '@lucide/vue';
 import PaginationBar from '@/components/ui/PaginationBar.vue';
@@ -35,6 +38,8 @@ const loadingTickets = ref(false);
 const toCancel = ref(null);
 const cancelling = ref(false);
 
+// Trae las reservaciones del usuario autenticado (GET /reservations/mine), paginadas y
+// opcionalmente filtradas por estado según la pestaña activa.
 async function load() {
   loading.value = true;
   try {
@@ -50,12 +55,15 @@ async function load() {
   }
 }
 
+// Cambia el filtro de estado (pestaña "Todas/Confirmadas/Canceladas") y recarga.
 function changeTab(status) {
   filters.status = status;
   filters.page = 1;
   load();
 }
 
+// Carga las entradas (una por cupo/asiento) de una reservación y las muestra
+// en TicketsModal con su respectivo código QR (cada ticket tiene un UUID único).
 async function openTickets(reservation) {
   ticketsFor.value = reservation;
   tickets.value = [];
@@ -73,10 +81,13 @@ async function openTickets(reservation) {
   }
 }
 
+// Solo se puede cancelar una reservación confirmada cuyo evento todavía no haya iniciado.
 function canCancel(reservation) {
   return reservation.status === 'confirmed' && !hasEventStarted(reservation.event?.date);
 }
 
+// Confirma la cancelación (tras el ConfirmModal) vía PATCH /reservations/:id/cancel;
+// el backend libera los cupos ocupados y anula las entradas QR asociadas.
 async function confirmCancel() {
   cancelling.value = true;
   try {

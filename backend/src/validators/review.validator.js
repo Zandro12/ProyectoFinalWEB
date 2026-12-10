@@ -1,3 +1,5 @@
+// Esquemas Zod para /api/reviews: crear/editar reseñas propias, listarlas por
+// evento o por usuario, y moderarlas (ocultar/mostrar) desde el panel admin.
 import { z } from 'zod';
 import { REVIEW_COMMENT_MAX_LENGTH } from '../utils/constants.js';
 
@@ -65,6 +67,7 @@ export const listModerationSchema = z.object({
   }),
 });
 
+// Usada por el admin para ocultar/mostrar una reseña con un motivo de moderación.
 export const moderateReviewSchema = z.object({
   params: z.object({ id: objectId }),
   body: z.object({

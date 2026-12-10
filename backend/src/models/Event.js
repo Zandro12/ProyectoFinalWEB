@@ -3,6 +3,12 @@ import mongoose from 'mongoose';
 import { EVENT_STATUS, EVENT_STATUS_VALUES, EVENT_MODALITY, EVENT_MODALITY_VALUES } from '../utils/constants.js';
 import { slugify } from '../utils/pagination.js';
 
+/**
+ * Evento publicable por un organizador. Controla su propio cupo (availableSpots)
+ * de forma atómica para evitar sobreventa en reservas concurrentes, y mantiene
+ * un promedio de calificación (averageRating/ratingsCount) actualizado por el
+ * servicio de reseñas.
+ */
 const eventSchema = new mongoose.Schema(
   {
     title: {
@@ -138,19 +144,25 @@ eventSchema.index({ category: 1, status: 1, date: 1 });
 eventSchema.index({ organizer: 1, createdAt: -1 });
 eventSchema.index({ location: 1 });
 
+// true si el evento es gratuito (precio 0).
 eventSchema.virtual('isFree').get(function isFree() {
   return this.price === 0;
 });
 
+// Cantidad de cupos ya reservados (capacidad total menos disponibles).
 eventSchema.virtual('reservedCount').get(function reservedCount() {
   return Math.max(0, this.capacity - this.availableSpots);
 });
 
+// Porcentaje de ocupación del evento, redondeado a entero (0-100).
 eventSchema.virtual('occupancyRate').get(function occupancyRate() {
   if (!this.capacity) return 0;
   return Math.round(((this.capacity - this.availableSpots) / this.capacity) * 100);
 });
 
+// Antes de validar un evento nuevo: inicializa availableSpots = capacity,
+// y si no trae slug, genera uno único a partir del título + sufijo aleatorio
+// (evita colisiones entre eventos con el mismo nombre).
 eventSchema.pre('validate', function prepareSlugAndSpots() {
   if (this.isNew && this.availableSpots === undefined && this.capacity !== undefined) {
     this.availableSpots = this.capacity;

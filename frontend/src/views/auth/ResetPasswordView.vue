@@ -1,4 +1,7 @@
 <script setup>
+// Vista pública a la que llega el usuario desde el enlace del correo de
+// recuperación (?token=...). Pide la nueva contraseña, valida su fortaleza
+// y que coincida con la confirmación, y llama a POST /auth/reset-password.
 import { computed, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { KeyRound, Eye, EyeOff, Check } from '@lucide/vue';
@@ -11,6 +14,7 @@ const router = useRouter();
 const auth = useAuthStore();
 const toast = useToastStore();
 
+// Token de un solo uso extraído de la query string del enlace recibido por correo.
 const token = computed(() => String(route.query.token || '').trim());
 const showPassword = ref(false);
 const loading = ref(false);
@@ -21,6 +25,8 @@ const form = reactive({
   confirmPassword: '',
 });
 
+// Reglas de fortaleza + coincidencia entre contraseña y su confirmación,
+// reflejadas en vivo en el checklist del template.
 const rules = computed(() => ({
   len: form.password.length >= 8,
   letter: /[A-Za-z]/.test(form.password),
@@ -28,6 +34,9 @@ const rules = computed(() => ({
   match: form.password.length > 0 && form.password === form.confirmPassword,
 }));
 
+// Valida en el cliente y envía el token + nueva contraseña al backend.
+// Al tener éxito limpia la sesión local (el backend ya revocó las sesiones existentes)
+// y redirige a login para que el usuario entre con su nueva contraseña.
 async function handleSubmit() {
   errorMsg.value = '';
   if (!rules.value.len || !rules.value.letter || !rules.value.number) {

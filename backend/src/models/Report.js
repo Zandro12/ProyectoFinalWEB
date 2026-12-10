@@ -1,5 +1,10 @@
 import mongoose from 'mongoose';
 
+/**
+ * Registro de un reporte PDF/CSV generado para un evento (manual desde el
+ * dashboard del organizador o automático vía cron). El archivo real vive en
+ * Cloudflare R2; este documento solo guarda su metadata y métricas.
+ */
 const REPORT_FORMATS = ['pdf', 'csv'];
 const REPORT_SOURCES = ['manual', 'cron'];
 
@@ -39,6 +44,7 @@ const reportSchema = new mongoose.Schema(
   }
 );
 
+// Índices para listar el historial de reportes por organizador y por evento.
 reportSchema.index({ organizer: 1, createdAt: -1 });
 reportSchema.index({ event: 1, createdAt: -1 });
 

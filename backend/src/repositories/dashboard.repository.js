@@ -25,6 +25,8 @@ const EVENT_SUMMARY_FIELDS = {
   ratingsCount: 1,
 };
 
+// Repository para las métricas del dashboard (organizador y admin). Usa agregaciones de Mongo
+// con $facet para calcular varios indicadores en una sola consulta en vez de múltiples round-trips.
 export const dashboardRepository = {
   toObjectId,
 
@@ -65,6 +67,7 @@ export const dashboardRepository = {
     return result;
   },
 
+  // IDs de eventos que cumplen el filtro (ej: todos los de un organizador), para usarlos en otras consultas.
   eventIds: (match = {}) => Event.find(match).distinct('_id'),
 
   /**
@@ -127,6 +130,7 @@ export const dashboardRepository = {
 
   // ---------- Administración ----------
 
+  // Conteo de usuarios por rol (attendee/organizer/admin), distinguiendo activos de inactivos.
   async usersOverview() {
     const [result] = await User.aggregate([
       {
@@ -146,8 +150,10 @@ export const dashboardRepository = {
     return result.byRole;
   },
 
+  // IDs únicos de organizadores que tienen al menos un evento publicado (para métricas de admin).
   organizersWithPublishedEvents: () => Event.find({ status: EVENT_STATUS.PUBLISHED }).distinct('organizer'),
 
+  // Cantidad de eventos por categoría, con el nombre de la categoría ya resuelto ($lookup).
   async platformEventsBreakdown() {
     const [result] = await Event.aggregate([
       {
@@ -165,6 +171,7 @@ export const dashboardRepository = {
     return result.byCategory;
   },
 
+  // Resumen de reseñas para el panel admin: conteos, promedio, y últimas reseñas visibles/ocultadas (moderación).
   async reviewsOverview() {
     const [stats] = await Review.aggregate([
       {
@@ -236,6 +243,7 @@ export const dashboardRepository = {
     return { items: result.items, total: result.total[0]?.n || 0 };
   },
 
+  // Listado administrativo de reservaciones, paginado, con datos del evento y del usuario resueltos.
   async listReservations({ filter, skip, limit }) {
     const [items, total] = await Promise.all([
       Reservation.find(filter)

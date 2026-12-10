@@ -1,3 +1,4 @@
+// Esquemas Zod para /api/tickets: listar "mis entradas" y validar un código QR en la puerta.
 import { z } from 'zod';
 import { TICKET_STATUS_VALUES } from '../utils/constants.js';
 
@@ -12,6 +13,7 @@ export const listMyTicketsSchema = z.object({
   }),
 });
 
+// "code" es el ticketCode (UUID) leído del QR; eventId acota la búsqueda al evento esperado.
 export const validateTicketSchema = z.object({
   body: z.object({
     code: z.string().trim().min(10, 'El código de la entrada es obligatorio').max(200),

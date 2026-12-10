@@ -1,4 +1,6 @@
 <script setup>
+// Vista 404: se renderiza cuando el router no encuentra ninguna ruta
+// coincidente (catch-all). Accesible para cualquier rol.
 import { ArrowLeft } from '@lucide/vue';
 </script>
 

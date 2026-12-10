@@ -1,6 +1,9 @@
 ﻿import { AuthToken } from '../models/AuthToken.js';
 
+// Repository: acceso a datos de la colección AuthToken (tokens de verificación de correo,
+// recuperación de contraseña, etc.). Encapsula las consultas a MongoDB para esta entidad.
 export const authTokenRepository = {
+  // Crea un nuevo registro de token (hash, tipo, usuario dueño, fecha de expiración).
   create: (data) => AuthToken.create(data),
 
   // Invalida tokens pendientes del mismo tipo (solo el Ãºltimo enlace enviado es vÃ¡lido).

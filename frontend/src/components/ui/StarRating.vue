@@ -1,4 +1,7 @@
 <script setup>
+// Componente de calificación por estrellas con dos modos: `readonly` (muestra
+// un promedio, admite decimales) e interactivo (v-model numérico 1-5, usado
+// en el formulario de reseñas).
 import { computed, ref } from 'vue';
 import { Star } from '@lucide/vue';
 

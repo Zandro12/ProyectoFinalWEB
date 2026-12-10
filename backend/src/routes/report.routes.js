@@ -6,6 +6,8 @@ import { authenticate, authorize } from '../middlewares/auth.js';
 import { ROLES } from '../utils/constants.js';
 import { generateReportSchema, listReportsSchema, reportIdParamSchema } from '../validators/report.validator.js';
 
+// Rutas de /api/reports: generación y descarga de reportes (PDF/CSV) que se procesan
+// de forma serverless en un Cloudflare Worker y se almacenan en R2. Solo organizer/admin.
 const router = Router();
 
 router.use(authenticate, authorize(ROLES.ORGANIZER, ROLES.ADMIN));

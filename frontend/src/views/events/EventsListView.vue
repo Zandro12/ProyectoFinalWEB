@@ -1,4 +1,7 @@
 <script setup>
+// Vista pública de cartelera de eventos (home del catálogo). Permite
+// filtrar/ordenar/paginar y sincroniza los filtros con la query string de la
+// URL para que la búsqueda sea compartible y sobreviva a recargas de página.
 import { onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Search, SlidersHorizontal, RotateCcw, Loader2, CalendarX } from '@lucide/vue';
@@ -16,6 +19,8 @@ const events = ref([]);
 const pagination = ref(null);
 const loading = ref(false);
 
+// Estado de filtros inicializado desde la query string actual, para que al
+// llegar por un link compartido o al recargar la página se respete la búsqueda.
 const filters = reactive({
   search: String(route.query.search || ''),
   category: String(route.query.category || ''),
@@ -29,6 +34,7 @@ const filters = reactive({
   page: Number(route.query.page) || 1,
 });
 
+// Carga las categorías para poblar el <select> de filtro.
 async function loadCategories() {
   try {
     const { data } = await api.get('/categories', { params: { limit: 100 } });
@@ -38,6 +44,8 @@ async function loadCategories() {
   }
 }
 
+// Construye los query params a partir de los filtros activos y consulta
+// GET /events paginado (solo incluye en la petición los filtros con valor).
 async function fetchEvents() {
   loading.value = true;
   try {
@@ -65,6 +73,8 @@ async function fetchEvents() {
   }
 }
 
+// Refleja los filtros activos en la URL (router.replace, sin ensuciar el
+// historial de navegación) y vuelve a pedir los eventos al backend.
 function applyFilters(resetPage = true) {
   if (resetPage) filters.page = 1;
   const query = {};
@@ -83,6 +93,7 @@ function applyFilters(resetPage = true) {
   fetchEvents();
 }
 
+// Vuelve todos los filtros a su valor por defecto y recarga la cartelera completa.
 function resetFilters() {
   filters.search = '';
   filters.category = '';
@@ -97,11 +108,14 @@ function resetFilters() {
   applyFilters(false);
 }
 
+// Manejador para el cambio de página disparado por PaginationBar.
 function handlePageChange(nextPage) {
   filters.page = nextPage;
   applyFilters(false);
 }
 
+// Reacciona cuando la categoría cambia por fuera de este formulario
+// (ej. al navegar desde las "Categorías rápidas" del Home con un query distinto).
 watch(
   () => route.query.category,
   (newCat) => {

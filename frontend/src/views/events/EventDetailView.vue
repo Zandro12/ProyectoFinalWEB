@@ -1,4 +1,8 @@
 <script setup>
+// Vista pública de detalle de un evento (accedido por slug o id en la URL).
+// Muestra la información completa, el widget de reservación/QR (ReservationBox)
+// y las reseñas (EventReviews). El organizador dueño del evento (o un admin)
+// ve además un botón para editarlo.
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
@@ -35,6 +39,8 @@ const loading = ref(true);
 const errorMsg = ref('');
 const reviewsReloadKey = ref(0);
 
+// Un admin puede editar cualquier evento; un organizador solo el propio
+// (compara su id contra el organizer del evento, que puede venir populado o como id plano).
 const canEdit = computed(() => {
   if (!auth.isAuthenticated || !event.value) return false;
   if (auth.isAdmin) return true;
@@ -42,10 +48,12 @@ const canEdit = computed(() => {
   return String(orgId) === String(auth.user._id);
 });
 
+// Color/etiqueta del badge de estado (publicado, cancelado, etc.), con fallback a "publicado".
 const statusBadge = computed(
   () => EVENT_STATUS_META[event.value?.status] || EVENT_STATUS_META.published
 );
 
+// Carga inicial del evento (con spinner) a partir del slug/id en la ruta.
 async function loadEvent() {
   try {
     const { data } = await api.get(`/events/${route.params.slug}`);
@@ -250,7 +258,9 @@ onMounted(loadEvent);
             <p class="mt-1.5 text-xs text-slate-500">{{ event.occupancyRate || 0 }}% de ocupación</p>
           </div>
 
-          <!-- Reservación -->
+          <!-- Reservación: cadena de reglas de negocio que determina si se
+               muestra el formulario de reserva (ReservationBox) o el motivo
+               por el que no está disponible (sesión, estado, fecha, rol o cupo). -->
           <div v-if="!auth.isAuthenticated">
             <RouterLink
               :to="{ name: 'login', query: { redirect: route.fullPath } }"

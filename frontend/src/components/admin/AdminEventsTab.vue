@@ -1,4 +1,7 @@
 <script setup>
+// Pestaña del Panel de Administrador con vista global (de toda la plataforma,
+// no solo de un organizador) de eventos y de reservaciones, cada una con sus
+// propios filtros y paginación.
 import { onMounted, reactive, ref } from 'vue';
 import { Search, Loader2, CalendarDays, Ticket } from '@lucide/vue';
 import PaginationBar from '@/components/ui/PaginationBar.vue';
@@ -21,6 +24,7 @@ const loadingEvents = ref(false);
 const categories = ref([]);
 const eventFilters = reactive({ search: '', status: '', category: '', from: '', to: '', page: 1 });
 
+/** Carga una página de eventos (de todos los organizadores) según los filtros activos. */
 async function loadEvents() {
   loadingEvents.value = true;
   try {
@@ -38,6 +42,7 @@ async function loadEvents() {
   }
 }
 
+/** Carga categorías (incluidas las inactivas) para alimentar el filtro de categoría. */
 async function loadCategories() {
   try {
     const { data } = await api.get('/categories', { params: { includeInactive: 'true', limit: 100 } });
@@ -53,6 +58,7 @@ const reservationsPagination = ref(null);
 const loadingReservations = ref(false);
 const reservationFilters = reactive({ search: '', status: '', from: '', to: '', page: 1 });
 
+/** Carga una página de reservaciones (de todos los eventos) según los filtros activos. */
 async function loadReservations() {
   loadingReservations.value = true;
   try {
@@ -70,15 +76,19 @@ async function loadReservations() {
   }
 }
 
+// Reinicia a la página 1 y vuelve a cargar con los filtros de eventos actuales.
 function searchEvents() {
   eventFilters.page = 1;
   loadEvents();
 }
+// Reinicia a la página 1 y vuelve a cargar con los filtros de reservaciones actuales.
 function searchReservations() {
   reservationFilters.page = 1;
   loadReservations();
 }
 
+// Cambia entre la sub-vista de eventos y la de reservaciones, cargando
+// las reservaciones solo la primera vez que se visita esa pestaña (lazy load).
 function switchView(next) {
   view.value = next;
   if (next === 'reservations' && !reservations.value.length) loadReservations();

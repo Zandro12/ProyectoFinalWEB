@@ -1,4 +1,8 @@
 <script setup>
+// Panel del Dashboard de Organizador para generar y descargar reportes (PDF/CSV)
+// de un evento propio. La generación delega en un Cloudflare Worker serverless
+// que arma el archivo y lo almacena en un bucket R2; la descarga usa una URL
+// firmada temporal que expone ese Worker, en vez de servir el archivo directamente.
 import { onMounted, reactive, ref, watch } from 'vue';
 import { FileText, Download, Loader2, FileSpreadsheet } from '@lucide/vue';
 import PaginationBar from '@/components/ui/PaginationBar.vue';
@@ -31,6 +35,7 @@ watch(
   { immediate: true }
 );
 
+/** Carga una página del historial de reportes ya generados por este organizador. */
 async function loadReports() {
   loading.value = true;
   try {
@@ -44,10 +49,16 @@ async function loadReports() {
   }
 }
 
+// Abre la URL firmada de descarga en una pestaña nueva (sin exponer `window.opener`).
 function openUrl(url) {
   window.open(url, '_blank', 'noopener');
 }
 
+/**
+ * Pide al backend generar un reporte (PDF o CSV) del evento seleccionado.
+ * El backend delega la generación real al Cloudflare Worker, que guarda el
+ * archivo en R2 y devuelve una URL de descarga temporal.
+ */
 async function generate() {
   if (!eventId.value) {
     toast.error('Selecciona un evento');
@@ -67,6 +78,7 @@ async function generate() {
   }
 }
 
+/** Obtiene una nueva URL de descarga firmada para un reporte ya generado y la abre. */
 async function download(report) {
   downloadingId.value = report._id;
   try {

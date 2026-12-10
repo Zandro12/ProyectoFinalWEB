@@ -1,6 +1,12 @@
+/**
+ * Manejo centralizado de errores de Express: convierte errores de distintas
+ * fuentes (Mongoose, JWT, Multer, JSON malformado) a un formato de respuesta
+ * uniforme { success, message, errors? }, sin filtrar detalles internos en producción.
+ */
 import { env } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
 
+/** Middleware final de rutas: si ninguna ruta coincidió, genera un error 404 con la URL solicitada. */
 export function notFound(req, res, next) {
   next(AppError.notFound(`Ruta no encontrada: ${req.method} ${req.originalUrl}`));
 }

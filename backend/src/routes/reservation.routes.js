@@ -11,6 +11,8 @@ import {
   reservationIdParamSchema,
 } from '../validators/reservation.validator.js';
 
+// Rutas de /api/reservations: reservar cupos, consultar y cancelar reservaciones. Al crear
+// una reservación el service genera también las entradas (tickets) con su QR/UUID.
 const router = Router();
 
 // Todas las rutas de reservaciones requieren sesión.

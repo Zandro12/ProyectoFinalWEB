@@ -8,13 +8,17 @@ const POPULATE_EVENT = {
 };
 const POPULATE_ATTENDEE = { path: 'attendee', select: 'name email avatar' };
 
+// Repository: acceso a datos de la colección Ticket (entradas con código QR por cupo reservado).
+// Incluye el consumo atómico que impide que una misma entrada se valide dos veces.
 export const ticketRepository = {
+  // Crea una entrada por cada cupo de la reservación (una reservación de 3 cupos -> 3 tickets).
   insertMany: (docs) => Ticket.insertMany(docs),
 
   deleteByReservation: (reservationId) => Ticket.deleteMany({ reservation: reservationId }),
 
   findById: (id) => Ticket.findById(id).populate(POPULATE_EVENT).populate(POPULATE_ATTENDEE),
 
+  // Acepta tanto el ObjectId del ticket como su ticketCode (el valor codificado en el QR).
   findByIdOrCode: (idOrCode) => {
     const q = mongoose.isValidObjectId(idOrCode)
       ? Ticket.findById(idOrCode)
@@ -27,6 +31,7 @@ export const ticketRepository = {
       .populate(POPULATE_EVENT)
       .populate(POPULATE_ATTENDEE),
 
+  // Útil para saber si una reservación ya tiene al menos una entrada marcada como usada.
   hasUsedForReservation: (reservationId) =>
     Ticket.exists({ reservation: reservationId, status: TICKET_STATUS.USED }),
 
@@ -57,6 +62,7 @@ export const ticketRepository = {
       { $set: { status: TICKET_STATUS.CANCELLED, cancelledAt: new Date() } }
     ),
 
+  // Lista entradas paginadas (ej: "Mis entradas" del asistente, o entradas de un evento para el organizador).
   async findPaginated({ filter = {}, sort = { createdAt: -1, seat: 1 }, skip = 0, limit = 12 }) {
     const [items, total] = await Promise.all([
       Ticket.find(filter).populate(POPULATE_EVENT).sort(sort).skip(skip).limit(limit),

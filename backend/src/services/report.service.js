@@ -1,3 +1,6 @@
+// Service de reportes: arma los datos de un evento, los envía al Worker
+// serverless de Cloudflare (que genera el PDF/CSV y lo guarda en R2) y
+// expone URLs firmadas temporales para descargarlos.
 import { env } from '../config/env.js';
 import { Reservation } from '../models/Reservation.js';
 import { eventRepository } from '../repositories/event.repository.js';
@@ -128,6 +131,7 @@ async function callWorker(payload, eventId) {
   return body;
 }
 
+// Genera una URL firmada (expira en DOWNLOAD_URL_TTL segundos) para descargar el objeto desde R2.
 async function downloadInfo(key) {
   if (!storageService.isConfigured()) return { downloadUrl: null, expiresIn: 0 };
   const downloadUrl = await storageService.createPresignedDownloadUrl(key, DOWNLOAD_URL_TTL);

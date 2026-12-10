@@ -1,3 +1,8 @@
+/**
+ * Carga y centraliza todas las variables de entorno (.env) en un único
+ * objeto "env", con valores por defecto seguros para desarrollo y
+ * validación obligatoria de las variables críticas en producción.
+ */
 import 'dotenv/config';
 
 const required = ['MONGODB_URI', 'JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'];

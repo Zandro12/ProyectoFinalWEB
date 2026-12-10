@@ -1,4 +1,7 @@
 <script setup>
+// Vista pública de inicio de sesión. Soporta login con correo/contraseña
+// y con Google OAuth (GoogleAuthButton). Tras un login exitoso redirige a
+// la ruta original que pedía autenticación (query "redirect") o a /events.
 import { reactive, ref, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Eye, EyeOff, LogIn, Mail, Lock } from '@lucide/vue';
@@ -19,12 +22,16 @@ const form = reactive({
   password: '',
 });
 
+// Si el usuario vuelve desde el flujo de OAuth con un error en la query string,
+// se muestra un mensaje en vez de fallar silenciosamente.
 onMounted(() => {
   if (route.query.oauth === 'error' || route.query.oauth === 'failed') {
     errorMsg.value = 'No se pudo completar el inicio de sesión con Google. Inténtalo de nuevo.';
   }
 });
 
+// Envía las credenciales al store de auth (que llama a POST /auth/login),
+// y redirige a la ruta pedida originalmente o a la cartelera de eventos.
 async function handleSubmit() {
   errorMsg.value = '';
   try {

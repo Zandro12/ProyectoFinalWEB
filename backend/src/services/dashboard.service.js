@@ -1,3 +1,7 @@
+// Service de analíticas/dashboards: agrega estadísticas de eventos,
+// reservaciones, ocupación e ingresos estimados para el panel del
+// organizador y el panel de administrador. Delega las consultas agregadas
+// de MongoDB al repository y aquí solo da formato/combina los resultados.
 import { dashboardRepository as repo } from '../repositories/dashboard.repository.js';
 import { AppError } from '../utils/AppError.js';
 import {
@@ -21,12 +25,16 @@ const dayFormatter = new Intl.DateTimeFormat('en-CA', {
 });
 const dayKey = (date) => dayFormatter.format(date); // YYYY-MM-DD
 
+// Redondea a N decimales (por defecto 1), tratando null/undefined como 0.
 const round = (value, decimals = 1) => {
   const factor = 10 ** decimals;
   return Math.round((value || 0) * factor) / factor;
 };
+// Porcentaje seguro: evita división entre cero cuando total es 0.
 const percent = (part, total) => (total > 0 ? round((part / total) * 100, 1) : 0);
 
+// Arranca un contador en 0 para cada clave (ej: cada status posible) para que el
+// front siempre reciba todos los estados aunque no tengan datos todavía.
 const emptyCounts = (keys) => Object.fromEntries(keys.map((k) => [k, 0]));
 
 // Inicio y fin de día en hora de Costa Rica para filtros "desde/hasta" (si solo se manda la fecha).
@@ -65,6 +73,7 @@ function buildSeries(rows = [], days, now) {
 
 const seriesStart = (days, now) => startOfDay(dayKey(new Date(now.getTime() - (days - 1) * DAY_MS)));
 
+// Resume el conteo y los cupos de reservaciones confirmadas vs. canceladas.
 function summarizeReservations(byStatus = []) {
   const get = (status) => {
     const row = byStatus.find((r) => r._id === status);
@@ -75,6 +84,7 @@ function summarizeReservations(byStatus = []) {
   return { confirmed, cancelled, total: confirmed.count + cancelled.count };
 }
 
+// Cuenta eventos por status (borrador, publicado, cancelado, etc.), incluyendo ceros.
 function summarizeEventStatus(byStatus = []) {
   const counts = emptyCounts(EVENT_STATUS_VALUES);
   for (const row of byStatus) counts[row._id] = row.count;

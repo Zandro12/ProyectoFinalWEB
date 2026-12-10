@@ -1,4 +1,6 @@
 <script setup>
+// Vista a la que llega el usuario desde el enlace del correo de verificación
+// (?token=...). Confirma el correo automáticamente al montar la vista.
 import { onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { CheckCircle2, XCircle, Loader2 } from '@lucide/vue';
@@ -11,6 +13,9 @@ const auth = useAuthStore();
 const status = ref('loading'); // loading | success | error
 const message = ref('Verificando tu enlace de confirmación...');
 
+// Toma el token de la URL y lo envía a POST /auth/verify-email.
+// Si el usuario ya tiene sesión activa, refresca sus datos (fetchMe) para
+// que isEmailVerified se actualice sin necesidad de volver a iniciar sesión.
 onMounted(async () => {
   const token = String(route.query.token || '').trim();
   if (!token) {

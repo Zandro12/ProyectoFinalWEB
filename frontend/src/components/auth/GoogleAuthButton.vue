@@ -1,4 +1,6 @@
 <script setup>
+// Botón reutilizable de "Continuar con Google" usado en Login/Registro.
+// Al hacer clic redirige al flujo OAuth de Google (no abre popup).
 import { useAuthStore } from '@/stores/auth.store';
 
 defineProps({

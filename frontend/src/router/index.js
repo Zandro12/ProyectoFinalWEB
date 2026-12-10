@@ -1,3 +1,6 @@
+// Configuración de Vue Router: define todas las rutas de la SPA (públicas,
+// de autenticación, de organizador y de administrador) y un guard global
+// (`beforeEach`) que controla acceso por sesión y por rol (RBAC en el frontend).
 import { createRouter, createWebHistory } from 'vue-router';
 import { useAuthStore } from '@/stores/auth.store';
 import { useToastStore } from '@/stores/toast.store';
@@ -111,6 +114,15 @@ const router = createRouter({
   ],
 });
 
+/**
+ * Guard global de navegación. Se ejecuta antes de entrar a cualquier ruta y:
+ * 1. Se asegura de que el estado de autenticación ya se haya "bootstrapeado"
+ *    (intenta renovar sesión con el refresh token antes de decidir).
+ * 2. Bloquea rutas `guestOnly` (login/registro) si ya hay sesión iniciada.
+ * 3. Redirige a `/login` las rutas `requiresAuth` si no hay sesión.
+ * 4. Aplica RBAC por rol: si la ruta define `meta.roles` y el rol del usuario
+ *    no está en la lista, se le niega el acceso y se le manda al home.
+ */
 router.beforeEach(async (to) => {
   const auth = useAuthStore();
   if (!auth.initialized) {

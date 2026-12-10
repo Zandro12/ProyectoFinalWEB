@@ -1,7 +1,13 @@
+/**
+ * Middlewares de autenticación (JWT) y autorización por rol (RBAC).
+ * El access token NO se guarda en cookie: el frontend lo manda en el header
+ * "Authorization: Bearer <token>" en cada petición.
+ */
 import { AppError } from '../utils/AppError.js';
 import { verifyAccessToken } from '../utils/tokens.js';
 import { userRepository } from '../repositories/user.repository.js';
 
+/** Verifica la firma/expiración del access token y busca el usuario activo correspondiente en la BD. */
 async function resolveUserFromToken(token) {
   let payload;
   try {

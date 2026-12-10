@@ -1,9 +1,14 @@
+/**
+ * Programador de tareas periódicas (node-cron): reportes diarios automáticos
+ * y recordatorios de eventos próximos. Cada ejecución queda registrada en
+ * CronLog a través de cron.service.js, tanto si corre por horario como manual.
+ */
 import cron from 'node-cron';
 import { env } from '../config/env.js';
 import { CRON_JOBS } from '../models/CronLog.js';
 import { runCronJob } from '../services/cron.service.js';
 
-let tasks = [];
+let tasks = []; // tareas de node-cron actualmente registradas
 
 /**
  * Registra las tareas programadas con node-cron. Se llama una sola vez al iniciar el servidor.
@@ -42,6 +47,7 @@ export function startCronJobs(overrides = {}) {
   return tasks;
 }
 
+/** Detiene y limpia todas las tareas registradas (usado en el apagado ordenado del servidor y en pruebas). */
 export function stopCronJobs() {
   for (const task of tasks) task.stop();
   tasks = [];

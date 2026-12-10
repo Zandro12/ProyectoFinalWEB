@@ -1,4 +1,8 @@
 <script setup>
+// Panel administrativo (solo rol 'admin', protegido por guard de ruta en router/index.js).
+// Organiza 6 pestañas: estadísticas, eventos/reservaciones, moderación de reseñas,
+// cron jobs, categorías (CRUD propio de este archivo) y usuarios/roles (CRUD propio de este archivo).
+// Las pestañas de estadísticas/eventos/moderación/cron son componentes aparte que cargan sus propios datos.
 import { computed, onMounted, reactive, ref } from 'vue';
 import {
   Tag,
@@ -42,6 +46,7 @@ const catForm = reactive({
   isActive: true,
 });
 
+// Limpia el formulario de categoría y sale del modo edición.
 function resetCatForm() {
   editingCategoryId.value = null;
   catForm.name = '';
@@ -50,6 +55,7 @@ function resetCatForm() {
   catForm.isActive = true;
 }
 
+// Precarga el formulario con los datos de la categoría a editar.
 function startEditCategory(cat) {
   editingCategoryId.value = cat._id;
   catForm.name = cat.name;
@@ -58,6 +64,7 @@ function startEditCategory(cat) {
   catForm.isActive = cat.isActive;
 }
 
+// Trae todas las categorías (incluidas las inactivas) para la tabla de administración.
 async function loadCategories() {
   loadingCategories.value = true;
   try {
@@ -72,6 +79,7 @@ async function loadCategories() {
   }
 }
 
+// Crea o actualiza una categoría según si hay un editingCategoryId activo.
 async function saveCategory() {
   savingCategory.value = true;
   try {
@@ -91,6 +99,7 @@ async function saveCategory() {
   }
 }
 
+// Elimina una categoría tras confirmación nativa del navegador (window.confirm).
 async function deleteCategory(cat) {
   if (!window.confirm(`¿Eliminar la categoría "${cat.name}"?`)) return;
   try {
@@ -113,6 +122,7 @@ const userFilters = reactive({
   page: 1,
 });
 
+// Trae usuarios paginados aplicando los filtros de búsqueda/rol/estado activo.
 async function loadUsers() {
   loadingUsers.value = true;
   try {
@@ -131,6 +141,8 @@ async function loadUsers() {
   }
 }
 
+// Cambia el rol (RBAC) de un usuario vía PATCH /users/:id/role.
+// Si falla, recarga la lista para revertir visualmente el cambio optimista del <select>.
 async function handleRoleChange(u, newRole) {
   try {
     const { data } = await api.patch(`/users/${u._id}/role`, { role: newRole });
@@ -142,6 +154,7 @@ async function handleRoleChange(u, newRole) {
   }
 }
 
+// Activa o desactiva (soft-block) la cuenta de un usuario.
 async function handleToggleUserStatus(u) {
   try {
     const { data } = await api.patch(`/users/${u._id}/status`, { isActive: !u.isActive });
@@ -152,6 +165,7 @@ async function handleToggleUserStatus(u) {
   }
 }
 
+// Definición de las pestañas del panel, con el conteo dinámico de categorías/usuarios en la etiqueta.
 const tabs = computed(() => [
   { id: 'stats', label: 'Estadísticas', icon: BarChart3 },
   { id: 'events', label: 'Eventos y reservaciones', icon: CalendarDays },

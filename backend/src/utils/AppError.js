@@ -12,6 +12,7 @@ export class AppError extends Error {
     Error.captureStackTrace(this, this.constructor);
   }
 
+  // Atajos (factory methods) para los códigos HTTP más usados en el proyecto.
   static badRequest(msg = 'Solicitud inválida', details) {
     return new AppError(msg, 400, details);
   }

@@ -1,4 +1,5 @@
 <script setup>
+// Pie de página estático que se muestra en todas las vistas (vía App.vue).
 import { Calendar } from '@lucide/vue';
 </script>
 

@@ -1,6 +1,11 @@
 import mongoose from 'mongoose';
 import { slugify } from '../utils/pagination.js';
 
+/**
+ * Categoría temática de eventos (ej. "Tecnología", "Conciertos").
+ * El slug se genera automáticamente a partir del nombre y se usa para filtrar
+ * eventos por URL amigable (/events?category=slug).
+ */
 const categorySchema = new mongoose.Schema(
   {
     name: {
@@ -44,14 +49,17 @@ const categorySchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Índice compuesto para listar rápidamente categorías activas ordenadas por nombre.
 categorySchema.index({ isActive: 1, name: 1 });
 
+// Antes de validar, si el nombre cambió, recalcula el slug a partir de él.
 categorySchema.pre('validate', function generateSlug() {
   if (this.isModified('name') && this.name) {
     this.slug = slugify(this.name);
   }
 });
 
+// Oculta el campo interno __v al serializar a JSON en las respuestas del API.
 categorySchema.set('toJSON', { versionKey: false });
 
 export const Category = mongoose.model('Category', categorySchema);

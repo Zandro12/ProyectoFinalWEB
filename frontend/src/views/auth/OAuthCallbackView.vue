@@ -1,4 +1,7 @@
 <script setup>
+// Vista intermedia de redirección tras el login con Google OAuth.
+// El backend ya dejó la cookie httpOnly de refresh token; aquí solo se
+// pide el access token (vía /auth/refresh) para completar la sesión en el store.
 import { onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { Loader2 } from '@lucide/vue';
@@ -9,6 +12,8 @@ const auth = useAuthStore();
 const toast = useToastStore();
 const router = useRouter();
 
+// Llama a completeOAuthRedirect() (POST /auth/refresh) para obtener el access
+// token y los datos del usuario, y redirige a la cartelera de eventos.
 onMounted(async () => {
   try {
     const user = await auth.completeOAuthRedirect();

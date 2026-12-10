@@ -1,4 +1,7 @@
 <script setup>
+// Barra de paginación genérica: recibe el objeto `pagination` que devuelven
+// los endpoints paginados del backend ({ page, totalPages, hasPrevPage, ... })
+// y emite 'change' con el número de página deseado (el padre hace la carga real).
 import { ChevronLeft, ChevronRight } from '@lucide/vue';
 
 defineProps({

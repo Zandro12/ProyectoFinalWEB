@@ -1,4 +1,7 @@
 <script setup>
+// Formulario único para crear y editar eventos (modo determinado por si la
+// ruta trae :id). La imagen de portada se sube directamente a Cloudflare R2
+// a través de POST /uploads/image antes de guardar el evento.
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ArrowLeft, UploadCloud, Save, Loader2, Trash2 } from '@lucide/vue';
@@ -10,6 +13,7 @@ const route = useRoute();
 const router = useRouter();
 const toast = useToastStore();
 
+// El formulario está en modo edición si la ruta trae un :id (ej. /organizer/events/:id/edit).
 const isEdit = computed(() => Boolean(route.params.id));
 const categories = ref([]);
 const loadingInit = ref(true);
@@ -32,6 +36,8 @@ const form = reactive({
   status: 'published',
 });
 
+// Carga las categorías para el <select>, y si es edición precarga los datos
+// del evento existente (convirtiendo las fechas ISO a formato datetime-local).
 onMounted(async () => {
   try {
     const catRes = await api.get('/categories', { params: { limit: 100 } });
@@ -65,6 +71,8 @@ onMounted(async () => {
   }
 });
 
+// Sube la imagen seleccionada a Cloudflare R2 vía multipart/form-data y
+// guarda la URL pública + la key del objeto (necesaria para poder reemplazarla/borrarla después).
 async function handleFileSelect(e) {
   const file = e.target.files?.[0];
   if (!file) return;
@@ -87,11 +95,14 @@ async function handleFileSelect(e) {
   }
 }
 
+// Quita la imagen seleccionada localmente (vuelve a mostrar la zona de carga).
 function clearImage() {
   form.imageUrl = '';
   form.imageKey = '';
 }
 
+// Crea (POST /events) o actualiza (PATCH /events/:id) el evento. Al crear,
+// además se envía el "status" elegido (publicar de una vez o guardar como borrador).
 async function handleSubmit() {
   saving.value = true;
   try {

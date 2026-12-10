@@ -1,4 +1,7 @@
 <script setup>
+// Vista de perfil de la sesión activa (cualquier rol autenticado). Permite
+// editar nombre/avatar, cambiar contraseña (solo cuentas 'local') y cerrar
+// todas las sesiones del usuario en todos sus dispositivos.
 import { reactive, ref, watchEffect } from 'vue';
 import { useRouter } from 'vue-router';
 import { Save, KeyRound, LogOut, CheckCircle2, MailWarning } from '@lucide/vue';
@@ -23,6 +26,8 @@ const passwordForm = reactive({
   newPassword: '',
 });
 
+// Sincroniza el formulario con los datos del usuario en el store cada vez
+// que cambian (por ejemplo, tras recargar la página o refrescar el perfil).
 watchEffect(() => {
   if (auth.user) {
     profileForm.name = auth.user.name || '';
@@ -30,12 +35,14 @@ watchEffect(() => {
   }
 });
 
+// Traduce el valor interno del rol (RBAC) a una etiqueta legible en español.
 const roleNames = {
   admin: 'Administrador',
   organizer: 'Organizador',
   attendee: 'Asistente',
 };
 
+// Guarda nombre/avatar vía PATCH al perfil (delegado al store).
 async function handleProfileSave() {
   savingProfile.value = true;
   try {
@@ -51,6 +58,8 @@ async function handleProfileSave() {
   }
 }
 
+// Cambia la contraseña verificando la actual (cuentas locales); el backend
+// revoca las demás sesiones activas al completar el cambio.
 async function handlePasswordSave() {
   savingPassword.value = true;
   try {
@@ -65,6 +74,8 @@ async function handlePasswordSave() {
   }
 }
 
+// Revoca todos los refresh tokens del usuario (todos los dispositivos) y
+// lo manda de vuelta a login, forzando un nuevo inicio de sesión en todos ellos.
 async function handleLogoutAll() {
   await auth.logoutAll();
   toast.info('Se cerraron todas tus sesiones activas');

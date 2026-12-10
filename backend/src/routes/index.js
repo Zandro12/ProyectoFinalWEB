@@ -13,6 +13,8 @@ import reviewRoutes from './review.routes.js';
 import dashboardRoutes from './dashboard.routes.js';
 import reportRoutes from './report.routes.js';
 
+// Router raíz del API: se monta en app.js bajo el prefijo /api y agrupa todos los
+// sub-routers por recurso, además de /health y la documentación Swagger (/api/docs).
 const router = Router();
 
 // Estado del servicio y de la base de datos.

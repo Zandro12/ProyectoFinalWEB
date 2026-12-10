@@ -1,9 +1,15 @@
+/**
+ * Firma y verificación del contenido de los códigos QR de las entradas
+ * (tickets), usando HMAC-SHA256 para que un QR no se pueda falsificar
+ * sin conocer el secreto del servidor (env.tickets.secret).
+ */
 import crypto from 'node:crypto';
 import { env } from '../config/env.js';
 
 // Prefijo + versión del formato, para poder evolucionar el contenido del QR sin romper entradas viejas.
 const PREFIX = 'EH1';
 
+/** Genera la firma HMAC-SHA256 (truncada) del código de la entrada. */
 function sign(ticketCode) {
   return crypto
     .createHmac('sha256', env.tickets.secret)

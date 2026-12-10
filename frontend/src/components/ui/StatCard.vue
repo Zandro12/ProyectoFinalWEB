@@ -1,4 +1,5 @@
 <script setup>
+// Tarjeta de métrica (KPI) reutilizable para los dashboards de organizador y admin.
 defineProps({
   label: { type: String, required: true },
   value: { type: [String, Number], default: '—' },
@@ -7,6 +8,7 @@ defineProps({
   tone: { type: String, default: 'indigo' }, // indigo | emerald | amber | rose | sky | slate
 });
 
+// Clases de color por "tono" para el ícono, seleccionables vía la prop `tone`.
 const TONES = {
   indigo: 'bg-indigo-50 text-indigo-600',
   emerald: 'bg-emerald-50 text-emerald-600',

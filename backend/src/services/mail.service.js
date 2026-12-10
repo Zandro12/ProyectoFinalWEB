@@ -1,3 +1,6 @@
+// Service de correo transaccional: envuelve el SDK de Resend y arma cada
+// correo con las plantillas de utils/emailTemplates.js. Todos los envíos son
+// "best effort": si fallan, no deben romper el flujo principal de la API.
 import { Resend } from 'resend';
 import { env } from '../config/env.js';
 import { templates } from '../utils/emailTemplates.js';
@@ -39,22 +42,26 @@ function sendBuilt(to, build) {
   }
 }
 
+// Convierte un documento de Mongoose a objeto plano antes de pasarlo a la plantilla (si ya es plano, lo deja igual).
 const plain = (doc) => (doc?.toObject ? doc.toObject() : doc);
 
 export const mailService = {
   send,
   sendSafe,
 
+  /** Envía el correo con el enlace para confirmar el email del usuario recién registrado. */
   sendVerificationEmail(user, token) {
     const url = `${env.clientUrl}/verify-email?token=${token}`;
     return sendSafe({ to: user.email, ...templates.verifyEmail({ name: user.name, url }) });
   },
 
+  /** Envía el correo con el enlace para restablecer la contraseña. */
   sendPasswordResetEmail(user, token) {
     const url = `${env.clientUrl}/reset-password?token=${token}`;
     return sendSafe({ to: user.email, ...templates.resetPassword({ name: user.name, url }) });
   },
 
+  /** Notifica que la contraseña de la cuenta cambió (alerta de seguridad). */
   sendPasswordChangedEmail(user) {
     return sendSafe({ to: user.email, ...templates.passwordChanged({ name: user.name }) });
   },

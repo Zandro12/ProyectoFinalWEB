@@ -1,3 +1,6 @@
+// Service de tareas programadas (cron): define los dos jobs del sistema
+// (reportes diarios y recordatorios de evento), los ejecuta con control de
+// concurrencia/solapamiento y deja un registro auditable en CronLog.
 import { env } from '../config/env.js';
 import { cronRepository as repo } from '../repositories/cron.repository.js';
 import { reportService } from './report.service.js';
@@ -10,6 +13,7 @@ const MAX_LOGGED_ERRORS = 20;
 // Una ejecución "running" más antigua que esto se considera interrumpida.
 const STALE_AFTER_MS = 30 * 60 * 1000;
 
+// Convierte cualquier error a un mensaje corto y seguro de guardar en el log.
 const errorText = (err) => (err?.message || String(err)).slice(0, 300);
 
 /**
@@ -91,6 +95,9 @@ const PROCESSORS = {
 const FAILURE_KEYS = ['reportsFailed', 'emailsFailed', 'remindersFailed'];
 const SUCCESS_KEYS = ['reportsGenerated', 'emailsSent', 'remindersSent'];
 
+// Decide el estado final de una ejecución comparando cuántas operaciones
+// fallaron contra cuántas tuvieron éxito: success (sin fallos), partial
+// (hubo fallos pero también éxitos) o failed (todo falló).
 function resolveStatus(summary) {
   const failed = FAILURE_KEYS.reduce((acc, k) => acc + (summary[k] || 0), 0);
   const ok = SUCCESS_KEYS.reduce((acc, k) => acc + (summary[k] || 0), 0);

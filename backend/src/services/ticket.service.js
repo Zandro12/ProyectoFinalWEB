@@ -1,3 +1,6 @@
+// Service de entradas digitales (tickets): genera un código QR único y
+// firmado por cada espacio reservado, y controla el check-in en puerta
+// (validación/consumo de la entrada) evitando que se use dos veces.
 import QRCode from 'qrcode';
 import { ticketRepository } from '../repositories/ticket.repository.js';
 import { AppError } from '../utils/AppError.js';
@@ -8,12 +11,14 @@ import { Ticket } from '../models/Ticket.js';
 
 const idOf = (value) => String(value?._id || value);
 
+// Solo el organizador dueño del evento o un admin pueden validar/hacer check-in de sus entradas.
 function assertEventOwnerOrAdmin(event, user) {
   if (user.role !== ROLES.ADMIN && idOf(event?.organizer) !== idOf(user._id)) {
     throw AppError.forbidden('Solo el organizador del evento o un administrador puede validar sus entradas');
   }
 }
 
+// Genera la imagen del QR (como data URL base64) a partir del payload firmado del ticket.
 async function buildQrDataUrl(payload) {
   return QRCode.toDataURL(payload, { errorCorrectionLevel: 'M', margin: 2, width: 320 });
 }
@@ -50,8 +55,10 @@ export const ticketService = {
   // Invalida las entradas vigentes de un evento cancelado.
   invalidateForEvent: (eventId) => ticketRepository.cancelByEvent(eventId),
 
+  // Indica si al menos una entrada de la reservación ya fue usada (bloquea la cancelación).
   hasUsedForReservation: (reservationId) => ticketRepository.hasUsedForReservation(reservationId),
 
+  /** Lista las entradas del usuario autenticado ("Mis entradas"). */
   async listMine(query = {}, currentUser) {
     const { page, limit, skip } = parsePagination(query, { defaultLimit: 12, maxLimit: 50 });
     const filter = { attendee: currentUser._id };
@@ -62,6 +69,7 @@ export const ticketService = {
     return buildPaginatedResponse({ items, total, page, limit });
   },
 
+  /** Obtiene una entrada por id o código; visible para su dueño, el organizador del evento o un admin. */
   async getOne(idOrCode, currentUser) {
     const ticket = await ticketRepository.findByIdOrCode(idOrCode);
     if (!ticket) throw AppError.notFound('Entrada no encontrada');

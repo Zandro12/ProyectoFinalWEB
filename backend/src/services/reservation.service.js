@@ -1,3 +1,8 @@
+// Service de reservaciones: el punto más sensible a concurrencia del
+// sistema, ya que varios usuarios pueden competir por los últimos cupos de
+// un evento al mismo tiempo. Usa operaciones atómicas de MongoDB
+// (findOneAndUpdate con condición + $inc) en vez de "leer y luego escribir"
+// para evitar la sobreventa de cupos.
 import { reservationRepository } from '../repositories/reservation.repository.js';
 import { eventRepository } from '../repositories/event.repository.js';
 import { ticketService } from './ticket.service.js';
@@ -17,6 +22,7 @@ function notify(send) {
   }
 }
 
+// Solo el organizador dueño del evento o un admin pueden ver las reservaciones de ese evento.
 function assertEventOwnerOrAdmin(event, user) {
   if (user.role !== ROLES.ADMIN && idOf(event.organizer) !== idOf(user._id)) {
     throw AppError.forbidden('Solo el organizador del evento o un administrador puede ver sus reservaciones');
@@ -96,6 +102,7 @@ export const reservationService = {
     return { reservation, tickets };
   },
 
+  /** Lista las reservaciones del usuario autenticado ("Mis reservaciones"). */
   async listMine(query = {}, currentUser) {
     const { page, limit, skip } = parsePagination(query, { defaultLimit: 10, maxLimit: 50 });
     const filter = { user: currentUser._id };
@@ -110,6 +117,7 @@ export const reservationService = {
     return buildPaginatedResponse({ items, total, page, limit });
   },
 
+  /** Lista las reservaciones de un evento específico; solo el organizador dueño o un admin pueden verlas. */
   async listByEvent(eventId, query = {}, currentUser) {
     const event = await eventRepository.findById(eventId, { populate: false });
     if (!event) throw AppError.notFound('Evento no encontrado');
@@ -128,6 +136,7 @@ export const reservationService = {
     return buildPaginatedResponse({ items, total, page, limit });
   },
 
+  /** Obtiene una reservación puntual; visible para su dueño, el organizador del evento o un admin. */
   async getOne(id, currentUser) {
     const reservation = await reservationRepository.findById(id);
     if (!reservation) throw AppError.notFound('Reservación no encontrada');

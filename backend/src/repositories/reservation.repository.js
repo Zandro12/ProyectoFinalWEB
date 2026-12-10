@@ -7,6 +7,8 @@ const POPULATE_EVENT = {
 };
 const POPULATE_USER = { path: 'user', select: 'name email avatar' };
 
+// Repository: acceso a datos de la colección Reservation. Incluye la cancelación atómica
+// que evita devolver cupos dos veces si llegan solicitudes de cancelación simultáneas.
 export const reservationRepository = {
   create: async (data) => {
     const reservation = await Reservation.create(data);
@@ -20,6 +22,7 @@ export const reservationRepository = {
 
   deleteById: (id) => Reservation.findByIdAndDelete(id),
 
+  // Verifica si el usuario ya tiene una reservación confirmada para ese evento (evita duplicados).
   findActiveByEventAndUser: (eventId, userId) =>
     Reservation.findOne({ event: eventId, user: userId, status: RESERVATION_STATUS.CONFIRMED }),
 
@@ -36,6 +39,7 @@ export const reservationRepository = {
       .populate(POPULATE_EVENT)
       .populate(POPULATE_USER),
 
+  // Lista reservaciones paginadas; `populate` permite elegir si se resuelven event y/o user.
   async findPaginated({ filter = {}, sort = { createdAt: -1 }, skip = 0, limit = 10, populate = ['event'] }) {
     let query = Reservation.find(filter).sort(sort).skip(skip).limit(limit);
     if (populate.includes('event')) query = query.populate(POPULATE_EVENT);

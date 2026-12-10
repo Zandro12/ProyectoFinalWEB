@@ -1,3 +1,5 @@
+// Esquemas Zod para /api/reservations: crear una reserva y listar las propias
+// o las de un evento (vista del organizador).
 import { z } from 'zod';
 import { MAX_SPOTS_PER_RESERVATION, RESERVATION_STATUS_VALUES } from '../utils/constants.js';
 

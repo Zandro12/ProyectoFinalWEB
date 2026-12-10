@@ -1,3 +1,9 @@
+/**
+ * Script de datos iniciales (seed): crea las categorías por defecto, un
+ * usuario admin y uno organizador de demo, y algunos eventos de ejemplo si
+ * la base de datos está vacía. Es idempotente (usa upsert / "si no existe, créalo"),
+ * por lo que se puede ejecutar varias veces sin duplicar datos.
+ */
 import { connectDB, disconnectDB } from '../config/db.js';
 import { Category } from '../models/Category.js';
 import { Event } from '../models/Event.js';
@@ -5,6 +11,7 @@ import { User } from '../models/User.js';
 import { EVENT_STATUS, ROLES } from './constants.js';
 import { slugify } from './pagination.js';
 
+// Categorías base que siempre deben existir en la plataforma.
 export const DEFAULT_CATEGORIES = [
   {
     name: 'Conciertos y Música',
@@ -44,7 +51,9 @@ export const DEFAULT_CATEGORIES = [
   },
 ];
 
+/** Inserta (si faltan) las categorías por defecto, el admin/organizador demo y eventos de ejemplo. */
 export async function seedInitialData() {
+  // findOneAndUpdate + upsert: crea la categoría solo si no existe un documento con ese slug.
   for (const item of DEFAULT_CATEGORIES) {
     const slug = slugify(item.name);
     await Category.findOneAndUpdate(
@@ -145,7 +154,7 @@ export async function seedInitialData() {
   console.log(`[seed] Categorías verificadas (${DEFAULT_CATEGORIES.length})`);
 }
 
-// Permite ejecutar directamente con: npm run seed
+// Permite ejecutar este archivo directamente desde la terminal con: npm run seed
 if (process.argv[1]?.endsWith('seed.js')) {
   connectDB()
     .then(() => seedInitialData())

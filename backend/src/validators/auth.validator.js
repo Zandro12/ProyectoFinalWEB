@@ -1,3 +1,5 @@
+// Esquemas Zod para los endpoints de /api/auth (registro, login, verificación
+// de email, recuperación/cambio de contraseña, login con Google y perfil).
 import { z } from 'zod';
 
 const email = z.email('Email inválido').trim().toLowerCase();
@@ -10,6 +12,8 @@ export const passwordSchema = z
   .regex(/[A-Za-z]/, 'La contraseña debe contener al menos una letra')
   .regex(/\d/, 'La contraseña debe contener al menos un número');
 
+// Registro público: el rol es opcional y solo puede ser attendee u organizer
+// (nunca admin, que se asigna solo manualmente/por seed).
 export const registerSchema = z.object({
   body: z.object({
     name: z.string().trim().min(2, 'El nombre es muy corto').max(80),
@@ -28,6 +32,7 @@ export const loginSchema = z.object({
   }),
 });
 
+// El token viaja en el enlace del correo como hex de 64 caracteres (SHA-256 en claro, ver utils/tokens.js).
 const token = z.string().trim().regex(/^[a-f0-9]{64}$/, 'Token inválido');
 
 export const verifyEmailSchema = z.object({
@@ -59,6 +64,7 @@ export const updateProfileSchema = z.object({
     }),
 });
 
+// currentPassword es opcional porque una cuenta creada con Google no tiene password local.
 export const changePasswordSchema = z.object({
   body: z.object({
     currentPassword: z.string().optional(),

@@ -10,6 +10,8 @@ import {
   ticketIdOrCodeParamSchema,
 } from '../validators/ticket.validator.js';
 
+// Rutas de /api/tickets: entradas digitales (QR/UUID) generadas al reservar, y su
+// validación/check-in en la puerta del evento.
 const router = Router();
 
 router.use(authenticate);

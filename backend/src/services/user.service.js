@@ -1,3 +1,6 @@
+// Service de administración de usuarios (uso exclusivo del panel admin):
+// listado/búsqueda, cambio de rol y activar/desactivar cuentas, con
+// protecciones para que un admin no se quite permisos ni se desactive a sí mismo.
 import { userRepository } from '../repositories/user.repository.js';
 import { sessionRepository } from '../repositories/session.repository.js';
 import { AppError } from '../utils/AppError.js';
@@ -7,6 +10,7 @@ import { escapeRegex, parsePagination, buildPaginatedResponse } from '../utils/p
 const SORT_FIELDS = ['createdAt', 'name', 'email', 'lastLoginAt'];
 
 export const userService = {
+  /** Lista usuarios con filtros (rol, activo, verificado, búsqueda por nombre/email) y orden/paginación. */
   async list(query = {}) {
     const { page, limit, skip } = parsePagination(query, { defaultLimit: 15, maxLimit: 100 });
     const filter = {};
@@ -33,12 +37,17 @@ export const userService = {
     return buildPaginatedResponse({ items, total, page, limit });
   },
 
+  /** Obtiene un usuario por id (uso administrativo). */
   async getById(id) {
     const user = await userRepository.findById(id);
     if (!user) throw AppError.notFound('Usuario no encontrado');
     return user;
   },
 
+  /**
+   * Cambia el rol de un usuario. Un admin no puede autodegradarse (quitarse
+   * el rol de admin a sí mismo), para evitar quedar sin administradores.
+   */
   async updateRole(targetUserId, newRole, actorUser) {
     if (String(targetUserId) === String(actorUser._id) && newRole !== ROLES.ADMIN) {
       throw AppError.badRequest('No puedes quitarte a ti mismo el rol de administrador');
@@ -49,6 +58,10 @@ export const userService = {
     return user;
   },
 
+  /**
+   * Activa o desactiva una cuenta. Un admin no puede desactivarse a sí
+   * mismo; al desactivar a alguien más, se revocan todas sus sesiones.
+   */
   async updateStatus(targetUserId, isActive, actorUser) {
     if (String(targetUserId) === String(actorUser._id) && !isActive) {
       throw AppError.badRequest('No puedes desactivar tu propia cuenta');

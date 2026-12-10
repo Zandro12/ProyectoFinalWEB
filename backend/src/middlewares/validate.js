@@ -1,3 +1,7 @@
+/**
+ * Middleware genérico de validación de requests usando esquemas de Zod
+ * (uno por recurso, definidos en validators/). Se usa en casi todas las rutas.
+ */
 import { AppError } from '../utils/AppError.js';
 
 /**

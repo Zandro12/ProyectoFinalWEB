@@ -1,4 +1,6 @@
 <script setup>
+// Tarjeta de evento reutilizable (cartelera pública, resultados de búsqueda,
+// eventos destacados del Home). Es un simple RouterLink hacia el detalle del evento.
 import { Calendar, MapPin, Users } from '@lucide/vue';
 import { formatDateTime, formatPrice, MODALITY_LABELS } from '@/utils/formatters';
 

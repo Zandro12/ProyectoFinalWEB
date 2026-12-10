@@ -1,4 +1,7 @@
 <script setup>
+// Vista pública de registro. Permite crear una cuenta como 'attendee' u
+// 'organizer' (el admin solo se crea por seed/consola). Valida la fortaleza
+// de la contraseña en el cliente antes de llamar al backend.
 import { computed, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { Eye, EyeOff, UserPlus, Ticket, Megaphone, Check } from '@lucide/vue';
@@ -21,6 +24,8 @@ const form = reactive({
   role: 'attendee',
 });
 
+// Reglas de fortaleza de contraseña reflejadas en vivo en el checklist del template
+// (mínimo 8 caracteres, al menos una letra y al menos un número).
 const rules = computed(() => ({
   len: form.password.length >= 8,
   letter: /[A-Za-z]/.test(form.password),
@@ -29,6 +34,8 @@ const rules = computed(() => ({
 
 const isPasswordValid = computed(() => rules.value.len && rules.value.letter && rules.value.number);
 
+// Valida la contraseña en el cliente y llama a POST /auth/register vía el store.
+// Redirige según el rol elegido: organizador va a su panel, asistente a la cartelera.
 async function handleSubmit() {
   errorMsg.value = '';
   if (!isPasswordValid.value) {

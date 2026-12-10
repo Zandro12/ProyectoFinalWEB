@@ -9,6 +9,7 @@ import {
 // Alfabeto sin caracteres ambiguos (0/O, 1/I). Son 32 símbolos, por lo que no hay sesgo al usar módulo.
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
+// Genera un código legible tipo "RES-XXXXXXXX" usando bytes criptográficamente aleatorios.
 function generateReservationCode() {
   const bytes = crypto.randomBytes(8);
   let code = '';
@@ -16,6 +17,11 @@ function generateReservationCode() {
   return `RES-${code}`;
 }
 
+/**
+ * Reserva de uno o más cupos de un evento por parte de un asistente.
+ * Guarda el precio congelado al momento de reservar y controla su propio
+ * ciclo de vida (confirmada/cancelada) para la emisión de entradas (Ticket).
+ */
 const reservationSchema = new mongoose.Schema(
   {
     // Código único legible de la reservación (base para la entrada digital del Commit 12).

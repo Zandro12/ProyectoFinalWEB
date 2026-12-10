@@ -7,6 +7,7 @@ const POPULATE_EVENT = { path: 'event', select: 'title slug date imageUrl status
 
 const toObjectId = (id) => new mongoose.Types.ObjectId(String(id));
 
+// Repository: acceso a datos de la colección Review (reseñas de eventos) y su moderación.
 export const reviewRepository = {
   create: async (data) => {
     const review = await Review.create(data);
@@ -15,9 +16,11 @@ export const reviewRepository = {
 
   findById: (id) => Review.findById(id),
 
+  // `admin: true` incluye el email del autor (solo visible para moderación/admin).
   findByIdPopulated: (id, { admin = false } = {}) =>
     Review.findById(id).populate(admin ? POPULATE_ADMIN_USER : POPULATE_PUBLIC_USER).populate(POPULATE_EVENT),
 
+  // Verifica si el usuario ya reseñó este evento (una reseña por usuario por evento).
   findByEventAndUser: (eventId, userId) =>
     Review.findOne({ event: eventId, user: userId }).populate(POPULATE_PUBLIC_USER),
 
@@ -66,6 +69,7 @@ export const reviewRepository = {
     };
   },
 
+  // Lista reseñas paginadas; `populate: 'admin'` revela el email del autor para el panel de moderación.
   async findPaginated({ filter = {}, sort = { createdAt: -1 }, skip = 0, limit = 10, populate = 'public' }) {
     const userPopulate = populate === 'admin' ? POPULATE_ADMIN_USER : POPULATE_PUBLIC_USER;
     const [items, total] = await Promise.all([

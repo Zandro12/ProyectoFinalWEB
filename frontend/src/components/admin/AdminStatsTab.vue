@@ -1,4 +1,7 @@
 <script setup>
+// Pestaña del Panel de Administrador con las estadísticas globales de la
+// plataforma: usuarios, eventos, reservaciones, ocupación, ingresos, reseñas
+// y la serie temporal de reservaciones de los últimos N días.
 import { computed, onMounted, ref } from 'vue';
 import {
   Users,
@@ -29,6 +32,7 @@ const stats = ref(null);
 const loading = ref(true);
 const days = ref(30);
 
+/** Carga el resumen de estadísticas globales de admin para la ventana de `days` días. */
 async function load() {
   loading.value = true;
   try {
@@ -41,13 +45,16 @@ async function load() {
   }
 }
 
+// Ingresos estimados; puede venir en varias monedas, por eso se unen con "+".
 const revenueText = computed(() => {
   const list = stats.value?.revenue.estimated || [];
   return list.length ? list.map((r) => formatMoney(r.amount, r.currency)).join(' + ') : formatMoney(0);
 });
+// Adapta la serie temporal del backend al formato {date, value} que espera MiniBarChart.
 const chartPoints = computed(() =>
   (stats.value?.recentSeries.points || []).map((p) => ({ date: p.date, value: p.reservations }))
 );
+// Valor máximo entre categorías, usado para escalar las barras de progreso (evita división por 0).
 const maxCategory = computed(() => Math.max(1, ...(stats.value?.events.byCategory || []).map((c) => c.count)));
 
 onMounted(load);

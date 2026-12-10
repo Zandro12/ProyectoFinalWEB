@@ -1,3 +1,6 @@
+// Service de login con Google (OAuth2): soporta tanto el flujo de
+// redirección con "code" como el de "ID token" directo desde el frontend,
+// verifica el token con Google y crea/vincula el usuario local correspondiente.
 import { OAuth2Client } from 'google-auth-library';
 import { env } from '../config/env.js';
 import { userRepository } from '../repositories/user.repository.js';
@@ -5,6 +8,7 @@ import { authService } from './auth.service.js';
 import { AppError } from '../utils/AppError.js';
 import { ROLES } from '../utils/constants.js';
 
+// Crea el cliente OAuth2 de Google; falla rápido si no hay credenciales configuradas en el servidor.
 function getGoogleClient() {
   if (!env.google.clientId || !env.google.clientSecret) {
     throw new AppError('Google OAuth no está configurado en el servidor', 503);
@@ -16,6 +20,8 @@ function getGoogleClient() {
   );
 }
 
+// Valida la firma/expiración del ID token con la librería oficial de Google
+// y exige que el email venga verificado por Google antes de confiar en él.
 async function verifyGoogleIdToken(client, idToken) {
   let ticket;
   try {
@@ -79,6 +85,7 @@ async function upsertGoogleUser(payload, meta) {
 export const oauthService = {
   upsertGoogleUser,
 
+  /** Construye la URL a la que se redirige al usuario para iniciar el consentimiento de Google. */
   getAuthorizationUrl(state) {
     const client = getGoogleClient();
     return client.generateAuthUrl({
@@ -89,6 +96,7 @@ export const oauthService = {
     });
   },
 
+  /** Flujo "code": canjea el código de autorización por tokens de Google y luego valida el ID token. */
   async authenticateWithCode(code, meta) {
     if (!code) throw AppError.badRequest('Código de autorización requerido');
     const client = getGoogleClient();
@@ -109,6 +117,7 @@ export const oauthService = {
     return upsertGoogleUser(payload, meta);
   },
 
+  /** Flujo "ID token": el frontend (Google Identity Services) ya obtuvo el token; aquí solo se valida. */
   async authenticateWithIdToken(idToken, meta) {
     if (!env.google.clientId) {
       throw new AppError('Google OAuth no está configurado en el servidor', 503);

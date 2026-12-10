@@ -12,6 +12,9 @@ import {
   cancelEventSchema,
 } from '../validators/event.validator.js';
 
+// Rutas de /api/events: CRUD de eventos. La lectura es pública (o filtrada según el rol si hay
+// sesión); la escritura requiere organizer/admin, y el service valida además que el organizer
+// solo pueda modificar sus propios eventos (el admin puede sobre cualquiera).
 const router = Router();
 
 // Listado público con búsqueda, filtros y paginación
@@ -46,6 +49,7 @@ router.patch(
   h(c.update)
 );
 
+// Publica un evento en borrador (lo hace visible en el listado público)
 router.patch(
   '/:id/publish',
   authenticate,
@@ -54,6 +58,7 @@ router.patch(
   h(c.publish)
 );
 
+// Cancela un evento (dispara notificaciones por correo a los asistentes con reserva)
 router.patch(
   '/:id/cancel',
   authenticate,
@@ -62,6 +67,7 @@ router.patch(
   h(c.cancel)
 );
 
+// Elimina un evento de forma definitiva
 router.delete(
   '/:id',
   authenticate,

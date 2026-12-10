@@ -1,4 +1,7 @@
 <script setup>
+// Vista pública para iniciar el flujo de recuperación de contraseña.
+// Pide el correo y dispara el envío del enlace de un solo uso; el backend
+// responde con el mismo mensaje exista o no la cuenta (para no filtrar información).
 import { ref } from 'vue';
 import { Mail, ArrowLeft, Send } from '@lucide/vue';
 import { api, getErrorMessage } from '@/services/api';
@@ -9,6 +12,7 @@ const sent = ref(false);
 const errorMsg = ref('');
 const serverMessage = ref('');
 
+// Solicita al backend el envío del correo de recuperación.
 async function handleSubmit() {
   errorMsg.value = '';
   loading.value = true;

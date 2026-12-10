@@ -1,3 +1,6 @@
+// Service de reseñas/calificaciones de eventos: solo asistentes con
+// reservación confirmada pueden calificar, y toda alta/edición/borrado/
+// moderación recalcula el promedio (averageRating) del evento afectado.
 import { reviewRepository } from '../repositories/review.repository.js';
 import { eventRepository } from '../repositories/event.repository.js';
 import { reservationRepository } from '../repositories/reservation.repository.js';
@@ -47,6 +50,7 @@ async function recalculateEventRating(eventId) {
 }
 
 export const reviewService = {
+  /** Crea una reseña; exige reservación confirmada y evita que un mismo usuario reseñe dos veces el mismo evento. */
   async create({ eventId, rating, comment = '' }, currentUser) {
     const event = await getVisibleEvent(eventId, currentUser);
 
@@ -76,6 +80,7 @@ export const reviewService = {
     return review;
   },
 
+  /** Edita la propia reseña (calificación y/o comentario) y recalcula el promedio del evento. */
   async update(id, data, currentUser) {
     const review = await reviewRepository.findById(id);
     if (!review) throw AppError.notFound('Reseña no encontrada');
@@ -91,6 +96,7 @@ export const reviewService = {
     return reviewRepository.findByIdPopulated(review._id);
   },
 
+  /** Elimina una reseña (su autor o un admin) y recalcula el promedio del evento. */
   async remove(id, currentUser) {
     const review = await reviewRepository.findById(id);
     if (!review) throw AppError.notFound('Reseña no encontrada');
@@ -104,6 +110,7 @@ export const reviewService = {
     await recalculateEventRating(review.event);
   },
 
+  /** Lista reseñas visibles de un evento con resumen de calificación y datos útiles para la UI. */
   async listByEvent(eventId, query = {}, currentUser = null) {
     const event = await getVisibleEvent(eventId, currentUser);
     const { page, limit, skip } = parsePagination(query, { defaultLimit: 10, maxLimit: 50 });
@@ -131,6 +138,7 @@ export const reviewService = {
     return { ...buildPaginatedResponse({ items, total, page, limit }), summary, myReview, canReview };
   },
 
+  /** Lista las reseñas escritas por el usuario autenticado. */
   async listMine(query = {}, currentUser) {
     const { page, limit, skip } = parsePagination(query, { defaultLimit: 10, maxLimit: 50 });
     const { items, total } = await reviewRepository.findPaginated({
@@ -161,6 +169,7 @@ export const reviewService = {
     return buildPaginatedResponse({ items, total, page, limit });
   },
 
+  /** Oculta o vuelve a mostrar una reseña (moderación de admin), dejando registro de quién y por qué. */
   async moderate(id, { isHidden, reason }, currentUser) {
     const exists = await reviewRepository.findById(id);
     if (!exists) throw AppError.notFound('Reseña no encontrada');

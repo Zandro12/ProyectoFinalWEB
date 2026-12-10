@@ -1,4 +1,7 @@
 <script setup>
+// Panel del Dashboard de Organizador para validar el ingreso de asistentes
+// escaneando (o pegando) el código/UUID de su entrada QR. El backend marca la
+// entrada como usada y rechaza un segundo intento sobre la misma entrada.
 import { nextTick, ref } from 'vue';
 import { ScanLine, CheckCircle2, XCircle, Loader2 } from '@lucide/vue';
 import { api, getErrorMessage } from '@/services/api';
@@ -16,6 +19,11 @@ const result = ref(null); // { ok, message, ticket? }
 const history = ref([]);
 const inputRef = ref(null);
 
+/**
+ * Envía el código escaneado/pegado al backend para validar la entrada.
+ * Si ya fue usada antes, el backend responde con 409 y aquí se muestra como rechazada.
+ * Guarda además un historial local (últimas 5) de las validaciones de esta sesión.
+ */
 async function validate() {
   const text = code.value.trim();
   if (!text) return;

@@ -1,4 +1,6 @@
 <script setup>
+// Pestaña del Panel de Administrador para moderar reseñas: listar/filtrar,
+// ocultar (con motivo opcional, sin borrarlas) o eliminarlas definitivamente.
 import { onMounted, reactive, ref } from 'vue';
 import { Search, Loader2, Eye, EyeOff, Trash2 } from '@lucide/vue';
 import StarRating from '@/components/ui/StarRating.vue';
@@ -20,6 +22,7 @@ const reason = ref('');
 const deleting = ref(null);
 const busy = ref(false);
 
+/** Carga una página de reseñas (de cualquier evento) según los filtros de moderación. */
 async function load() {
   loading.value = true;
   try {
@@ -36,11 +39,16 @@ async function load() {
   }
 }
 
+// Reinicia a la página 1 y vuelve a cargar con los filtros actuales.
 function search() {
   filters.page = 1;
   load();
 }
 
+/**
+ * Cambia la visibilidad de una reseña (ocultar/mostrar) sin eliminarla.
+ * Una reseña oculta no se muestra públicamente ni cuenta para el promedio del evento.
+ */
 async function setHidden(review, isHidden, why = '') {
   busy.value = true;
   try {
@@ -56,6 +64,7 @@ async function setHidden(review, isHidden, why = '') {
   }
 }
 
+/** Elimina de forma permanente la reseña marcada en `deleting` (recalcula el promedio del evento en backend). */
 async function confirmDelete() {
   busy.value = true;
   try {

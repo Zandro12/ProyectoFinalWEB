@@ -1,3 +1,5 @@
+// Esquemas Zod para /api/dashboard: métricas de organizador/admin, listados
+// administrativos de eventos/reservaciones y consultas/ejecución de cron jobs.
 import { z } from 'zod';
 import { EVENT_STATUS_VALUES, RESERVATION_STATUS_VALUES } from '../utils/constants.js';
 import { CRON_JOB_VALUES, CRON_STATUS_VALUES, CRON_TRIGGER_VALUES } from '../models/CronLog.js';
@@ -59,6 +61,7 @@ export const cronLogsSchema = z.object({
   }),
 });
 
+// Valida que el nombre de job en la URL (/dashboard/cron/:job/run) sea uno conocido.
 export const runCronJobSchema = z.object({
   params: z.object({ job: z.enum(CRON_JOB_VALUES, { error: 'Tarea desconocida' }) }),
 });

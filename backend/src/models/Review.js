@@ -1,6 +1,11 @@
 import mongoose from 'mongoose';
 import { REVIEW_COMMENT_MAX_LENGTH } from '../utils/constants.js';
 
+/**
+ * Reseña (calificación + comentario opcional) que un asistente deja sobre un
+ * evento. Puede ser ocultada por un admin (moderación) sin eliminarla, lo que
+ * la excluye del promedio público y de los listados visibles.
+ */
 const reviewSchema = new mongoose.Schema(
   {
     event: {

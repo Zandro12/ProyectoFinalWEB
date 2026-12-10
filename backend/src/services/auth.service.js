@@ -1,3 +1,6 @@
+// Service de autenticación: registro, login, refresh/rotación de tokens JWT,
+// logout y gestión básica del perfil (los permisos por rol se validan en los
+// middlewares de las rutas, aquí solo vive la lógica de negocio).
 import mongoose from 'mongoose';
 import { userRepository } from '../repositories/user.repository.js';
 import { sessionRepository } from '../repositories/session.repository.js';
@@ -37,6 +40,12 @@ async function issueTokens(user, meta = {}) {
 export const authService = {
   issueTokens,
 
+  /**
+   * Registra un nuevo usuario local. El rol solo puede ser attendee u
+   * organizer (SELF_ASSIGNABLE_ROLES); cualquier otro valor cae a attendee.
+   * Dispara el correo de verificación y devuelve el usuario ya logueado
+   * (con su access/refresh token) para no pedirle login inmediato.
+   */
   async register({ name, email, password, role }, meta) {
     if (await userRepository.exists({ email: email.toLowerCase() })) {
       throw AppError.conflict('El email ya está registrado');
@@ -54,6 +63,10 @@ export const authService = {
     return { user, ...tokens };
   },
 
+  /**
+   * Verifica credenciales (contraseña con bcrypt vía user.comparePassword) y,
+   * si son válidas, emite un nuevo par de tokens y actualiza lastLoginAt.
+   */
   async login({ email, password }, meta) {
     const user = await userRepository.findByEmail(email, { withPassword: true });
     // Mismo mensaje para email o contraseña incorrectos (no revela qué cuentas existen).
@@ -99,6 +112,7 @@ export const authService = {
     return { user, ...tokens };
   },
 
+  /** Cierra la sesión actual revocando solo el refresh token recibido (vía cookie). */
   async logout(refreshToken) {
     if (!refreshToken) return;
     try {
@@ -109,16 +123,19 @@ export const authService = {
     }
   },
 
+  /** Cierra todas las sesiones activas del usuario en todos sus dispositivos. */
   async logoutAll(userId) {
     await sessionRepository.revokeAllForUser(userId);
   },
 
+  /** Devuelve el perfil del usuario autenticado. */
   async getProfile(userId) {
     const user = await userRepository.findById(userId);
     if (!user) throw AppError.notFound('Usuario no encontrado');
     return user;
   },
 
+  /** Actualiza solo los campos editables del perfil (nombre y avatar). */
   async updateProfile(userId, { name, avatar }) {
     const updates = {};
     if (name !== undefined) updates.name = name;
@@ -129,6 +146,11 @@ export const authService = {
     return user;
   },
 
+  /**
+   * Cambia la contraseña validando primero la actual (si el usuario tiene
+   * una local; las cuentas creadas por OAuth pueden no tenerla). Tras el
+   * cambio revoca todas las sesiones y entrega tokens nuevos para la actual.
+   */
   async changePassword(userId, { currentPassword, newPassword }, meta) {
     const user = await userRepository.findById(userId);
     if (!user) throw AppError.notFound('Usuario no encontrado');

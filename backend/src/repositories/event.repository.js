@@ -7,7 +7,10 @@ const DEFAULT_POPULATE = [
   { path: 'organizer', select: 'name email avatar role' },
 ];
 
+// Repository: acceso a datos de la colección Event. Centraliza el populate de
+// categoría/organizador y las operaciones atómicas sobre el control de cupos (availableSpots).
 export const eventRepository = {
+  // Crea el evento y devuelve ya resueltos la categoría y el organizador.
   create: async (data) => {
     const event = await Event.create(data);
     return event.populate(DEFAULT_POPULATE);
@@ -18,6 +21,7 @@ export const eventRepository = {
     return populate ? q.populate(DEFAULT_POPULATE) : q;
   },
 
+  // Igual que findById pero acepta también el slug (URL amigable) del evento.
   findByIdOrSlug: (idOrSlug) => {
     const q = mongoose.isValidObjectId(idOrSlug)
       ? Event.findById(idOrSlug)
@@ -52,6 +56,7 @@ export const eventRepository = {
   releaseSpots: (id, quantity) =>
     Event.updateOne({ _id: id }, { $inc: { availableSpots: quantity } }),
 
+  // Lista eventos con paginación y filtros (categoría, búsqueda, rango de fechas, etc.).
   async findPaginated({ filter = {}, sort = { date: 1 }, skip = 0, limit = 12 }) {
     const [items, total] = await Promise.all([
       Event.find(filter).populate(DEFAULT_POPULATE).sort(sort).skip(skip).limit(limit),

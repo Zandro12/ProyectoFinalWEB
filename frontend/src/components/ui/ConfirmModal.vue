@@ -1,4 +1,8 @@
 <script setup>
+// Modal de confirmación genérico y reutilizable (reemplaza a window.confirm en
+// las acciones destructivas o sensibles: cancelar/eliminar eventos, ocultar
+// reseñas, ejecutar un cron job manualmente, etc.). Acepta contenido extra via
+// slot (por ejemplo, un input para el motivo).
 import { onBeforeUnmount, onMounted } from 'vue';
 import { AlertTriangle } from '@lucide/vue';
 
@@ -12,6 +16,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['confirm', 'cancel']);
 
+// Permite cancelar el modal con la tecla Escape, salvo que haya una acción en curso.
 function onKey(e) {
   if (e.key === 'Escape' && !props.loading) emit('cancel');
 }

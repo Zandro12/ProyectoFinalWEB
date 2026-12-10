@@ -1,3 +1,8 @@
+/**
+ * Especificación OpenAPI 3.0 de la API, usada para generar la UI de Swagger
+ * (/api-docs). Cada entrada de "paths" documenta método, parámetros,
+ * cuerpo esperado y posibles respuestas de un endpoint real definido en routes/.
+ */
 export const openApiSpec = {
   openapi: '3.0.3',
   info: {

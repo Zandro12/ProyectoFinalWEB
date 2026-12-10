@@ -1,3 +1,6 @@
+// Service de almacenamiento: integra Cloudflare R2 (compatible con la API S3)
+// para subir imágenes de eventos y archivos de reportes, y para emitir URLs
+// pre-firmadas de subida/descarga temporales sin exponer las credenciales.
 import crypto from 'node:crypto';
 import {
   S3Client,
@@ -9,6 +12,9 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { env } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
 
+// Tipos de imagen permitidos para portadas de evento. "check" valida los
+// primeros bytes del archivo (magic bytes) para confirmar que el contenido
+// real coincide con el mimetype declarado, no solo la extensión/encabezado HTTP.
 const ALLOWED_IMAGES = {
   'image/jpeg': { ext: 'jpg', check: (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
   'image/png': {
@@ -25,6 +31,7 @@ const ALLOWED_IMAGES = {
 
 let cachedClient = null;
 
+// Crea (y cachea) el cliente S3 apuntando al endpoint de R2; evita reconstruirlo en cada llamada.
 function getR2Client() {
   if (cachedClient) return cachedClient;
   const { accountId, accessKeyId, secretAccessKey } = env.r2;
@@ -39,6 +46,7 @@ function getR2Client() {
   return cachedClient;
 }
 
+// Arma la URL pública de un objeto: usa el dominio público configurado si existe, o el del bucket R2 por defecto.
 function buildPublicUrl(key) {
   if (env.r2.publicUrl) return `${env.r2.publicUrl}/${key}`;
   return `https://${env.r2.bucket}.${env.r2.accountId}.r2.cloudflarestorage.com/${key}`;
@@ -47,6 +55,7 @@ function buildPublicUrl(key) {
 export const storageService = {
   ALLOWED_IMAGE_MIMES: Object.keys(ALLOWED_IMAGES),
 
+  /** Indica si las credenciales de R2 están presentes en el entorno. */
   isConfigured() {
     return Boolean(env.r2.accountId && env.r2.accessKeyId && env.r2.secretAccessKey);
   },
@@ -111,6 +120,7 @@ export const storageService = {
     return getSignedUrl(client, command, { expiresIn });
   },
 
+  /** Elimina un objeto de R2 (ej. imagen reemplazada); si falla, solo queda advertido en consola, no rompe el flujo. */
   async deleteObject(key) {
     if (!key || !this.isConfigured()) return;
     try {

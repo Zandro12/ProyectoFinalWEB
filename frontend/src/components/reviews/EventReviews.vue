@@ -1,4 +1,7 @@
 <script setup>
+// Sección de reseñas del detalle de un evento: muestra el resumen de
+// calificaciones, permite crear/editar/eliminar la reseña propia (solo
+// asistentes con reservación confirmada) y lista las reseñas de los demás.
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { MessageSquare, Pencil, Trash2, Loader2, EyeOff, Send } from '@lucide/vue';
 import StarRating from '@/components/ui/StarRating.vue';
@@ -38,11 +41,13 @@ const form = reactive({ rating: 0, comment: '' });
 const showForm = computed(() => editing.value || (canReview.value && !myReview.value));
 const myReviewVisible = computed(() => myReview.value && !myReview.value.isHidden);
 
+// Porcentaje que representa una cantidad de estrellas dentro del total de calificaciones (barra de distribución).
 function percentOf(stars) {
   const total = summary.value.ratingsCount || 0;
   return total ? Math.round(((summary.value.distribution[stars] || 0) / total) * 100) : 0;
 }
 
+/** Carga una página de reseñas del evento junto con el resumen, la reseña propia y si el usuario puede calificar. */
 async function load() {
   loading.value = true;
   try {
@@ -61,18 +66,21 @@ async function load() {
   }
 }
 
+// Precarga el formulario con los valores de la reseña propia y entra en modo edición.
 function startEdit() {
   form.rating = myReview.value.rating;
   form.comment = myReview.value.comment || '';
   editing.value = true;
 }
 
+// Sale del modo edición y limpia el formulario.
 function cancelEdit() {
   editing.value = false;
   form.rating = 0;
   form.comment = '';
 }
 
+/** Crea una reseña nueva o actualiza la propia, según `editing`, y notifica el cambio al padre. */
 async function submit() {
   if (!form.rating) {
     toast.error('Selecciona una calificación de 1 a 5 estrellas');
@@ -98,6 +106,7 @@ async function submit() {
   }
 }
 
+/** Elimina la reseña propia y recarga el listado y el resumen del evento. */
 async function removeReview() {
   deleting.value = true;
   try {
@@ -115,11 +124,13 @@ async function removeReview() {
   }
 }
 
+// Reinicia a la página 1 y vuelve a cargar al cambiar el filtro de estrellas u orden.
 function changeFilter() {
   filters.page = 1;
   load();
 }
 
+// Indica si una reseña de la lista es la del usuario autenticado (para mostrar sus acciones).
 const isMine = (review) => myReview.value && review._id === myReview.value._id;
 
 onMounted(load);

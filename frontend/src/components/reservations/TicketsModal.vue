@@ -1,4 +1,7 @@
 <script setup>
+// Modal usado en "Mis reservaciones" para mostrar las entradas con código QR
+// de una reservación confirmada (una entrada por espacio reservado), permitir
+// descargarlas y ver si ya fueron usadas o canceladas.
 import { onBeforeUnmount, onMounted } from 'vue';
 import { X, Download, Loader2, QrCode } from '@lucide/vue';
 import { formatDateTime, TICKET_STATUS_META } from '@/utils/formatters';
@@ -10,12 +13,14 @@ const props = defineProps({
 });
 const emit = defineEmits(['close']);
 
+// Permite cerrar el modal con la tecla Escape mientras está abierto.
 function onKey(e) {
   if (e.key === 'Escape') emit('close');
 }
 onMounted(() => document.addEventListener('keydown', onKey));
 onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 
+// Nombre de archivo sugerido al descargar la imagen del QR de una entrada.
 function fileName(ticket) {
   return `entrada-${props.reservation.code}-${ticket.seat}.png`;
 }

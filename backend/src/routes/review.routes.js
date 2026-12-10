@@ -14,6 +14,8 @@ import {
   moderateReviewSchema,
 } from '../validators/review.validator.js';
 
+// Rutas de /api/reviews: reseñas de eventos (solo asistentes con reservación pueden crearlas)
+// y moderación (ocultar/mostrar) exclusiva del rol admin.
 const router = Router();
 
 // Consulta pública de las reseñas visibles de un evento (con sesión opcional para myReview/canReview)

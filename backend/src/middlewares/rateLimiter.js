@@ -1,8 +1,14 @@
+/**
+ * Limitadores de tasa (rate limiting) para proteger la API de abuso:
+ * uno general para toda la API y otro más estricto para endpoints de
+ * autenticación sensibles a ataques de fuerza bruta.
+ */
 import rateLimit from 'express-rate-limit';
 
 // En pruebas automatizadas los límites se desactivan (salvo que se pida lo contrario) para no falsear resultados.
 const skip = () => process.env.NODE_ENV === 'test' && process.env.ENABLE_RATE_LIMIT_IN_TEST !== 'true';
 
+/** Genera el handler de respuesta 429 (demasiadas solicitudes) con un mensaje personalizado. */
 const handler = (message) => (req, res) =>
   res.status(429).json({ success: false, message });
 

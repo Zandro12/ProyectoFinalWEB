@@ -1,3 +1,6 @@
+// Service de eventos: CRUD, filtros de búsqueda/listado y el ciclo de vida
+// draft → published → cancelled. La lógica de "reservar un cupo" (con
+// control de concurrencia) vive en reservation.service.js, no aquí.
 import mongoose from 'mongoose';
 import { eventRepository } from '../repositories/event.repository.js';
 import { categoryRepository } from '../repositories/category.repository.js';
@@ -9,6 +12,7 @@ import { escapeRegex, parsePagination, buildPaginatedResponse } from '../utils/p
 
 const SORT_FIELDS = ['date', 'createdAt', 'price', 'availableSpots', 'averageRating'];
 
+// RBAC a nivel de recurso: solo el organizador dueño del evento o un admin pueden modificarlo/eliminarlo.
 function assertOwnerOrAdmin(event, user) {
   const organizerId = event.organizer?._id || event.organizer;
   const isOwner = String(organizerId) === String(user._id);
@@ -17,6 +21,7 @@ function assertOwnerOrAdmin(event, user) {
   }
 }
 
+// Acepta id o slug de categoría y valida que exista y esté activa antes de asignarla a un evento.
 async function resolveCategoryId(categoryInput) {
   const category = await categoryRepository.findByIdOrSlug(categoryInput);
   if (!category || !category.isActive) {
@@ -26,6 +31,12 @@ async function resolveCategoryId(categoryInput) {
 }
 
 export const eventService = {
+  /**
+   * Lista eventos con filtros combinables (organizador, categoría, texto,
+   * ubicación, rango de fechas, precio, disponibilidad) y paginación/orden.
+   * Un visitante anónimo solo ve eventos publicados; el dueño o un admin
+   * pueden ver también sus borradores/cancelados.
+   */
   async list(query = {}, currentUser = null, { forceOrganizerId = null } = {}) {
     const { page, limit, skip } = parsePagination(query, { defaultLimit: 12, maxLimit: 60 });
     const filter = {};
@@ -100,6 +111,7 @@ export const eventService = {
     return buildPaginatedResponse({ items, total, page, limit });
   },
 
+  /** Obtiene un evento por id o slug; los borradores solo son visibles para su dueño o un admin. */
   async getOne(idOrSlug, currentUser = null) {
     const event = await eventRepository.findByIdOrSlug(idOrSlug);
     if (!event) throw AppError.notFound('Evento no encontrado');
@@ -113,6 +125,10 @@ export const eventService = {
     return event;
   },
 
+  /**
+   * Crea un evento nuevo: valida categoría y fechas, e inicializa
+   * availableSpots igual a la capacidad total (nadie ha reservado todavía).
+   */
   async create(data, currentUser) {
     const categoryId = await resolveCategoryId(data.category);
     const eventDate = new Date(data.date);
@@ -150,6 +166,11 @@ export const eventService = {
     });
   },
 
+  /**
+   * Actualiza campos editables de un evento (no se puede editar si está
+   * cancelado). Si cambia la capacidad, recalcula availableSpots respetando
+   * las reservaciones ya hechas; si cambia la imagen, borra la anterior de R2.
+   */
   async update(id, data, currentUser) {
     const event = await eventRepository.findById(id, { populate: false });
     if (!event) throw AppError.notFound('Evento no encontrado');
@@ -216,6 +237,7 @@ export const eventService = {
     return eventRepository.findById(event._id);
   },
 
+  /** Pasa un evento de borrador a publicado; exige fecha futura y que no esté cancelado. */
   async publish(id, currentUser) {
     const event = await eventRepository.findById(id, { populate: false });
     if (!event) throw AppError.notFound('Evento no encontrado');
@@ -233,6 +255,10 @@ export const eventService = {
     return eventRepository.findById(event._id);
   },
 
+  /**
+   * Cancela un evento: marca sus reservaciones confirmadas como canceladas
+   * e invalida las entradas/QR emitidas, para que no puedan usarse en el control de acceso.
+   */
   async cancel(id, reason = '', currentUser) {
     const event = await eventRepository.findById(id, { populate: false });
     if (!event) throw AppError.notFound('Evento no encontrado');
@@ -262,6 +288,11 @@ export const eventService = {
     return eventRepository.findById(event._id);
   },
 
+  /**
+   * Elimina definitivamente un evento, solo si nunca tuvo reservaciones
+   * (si las tuvo, se debe usar "cancelar" en lugar de borrar). También
+   * limpia la imagen asociada en Cloudflare R2.
+   */
   async remove(id, currentUser) {
     const event = await eventRepository.findById(id, { populate: false });
     if (!event) throw AppError.notFound('Evento no encontrado');

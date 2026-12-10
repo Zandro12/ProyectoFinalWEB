@@ -2,6 +2,11 @@ import crypto from 'node:crypto';
 import mongoose from 'mongoose';
 import { TICKET_STATUS, TICKET_STATUS_VALUES } from '../utils/constants.js';
 
+/**
+ * Entrada digital con código QR emitida para cada espacio de una reservación.
+ * El QR (payload + qrDataUrl) se genera una sola vez al crear la entrada; al
+ * validarla en la puerta se marca usedAt/validatedBy para impedir reuso.
+ */
 const ticketSchema = new mongoose.Schema(
   {
     // Identificador único e impredecible de la entrada (UUID v4).

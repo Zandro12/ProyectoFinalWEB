@@ -1,3 +1,5 @@
+// Esquemas Zod para /api/users: listado administrativo y cambio de rol/estado
+// (activar/desactivar cuentas) — uso exclusivo del admin.
 import { z } from 'zod';
 import { ROLE_VALUES } from '../utils/constants.js';
 

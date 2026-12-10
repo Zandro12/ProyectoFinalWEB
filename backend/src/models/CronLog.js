@@ -1,5 +1,10 @@
 import mongoose from 'mongoose';
 
+/**
+ * Registro de ejecución de un cron job (ver backend/src/jobs/scheduler.js).
+ * Se usa para auditar y mostrar en el panel admin el historial de corridas
+ * (automáticas por reloj o disparadas manualmente).
+ */
 export const CRON_JOBS = Object.freeze({
   DAILY_REPORTS: 'daily-reports',
   EVENT_REMINDERS: 'event-reminders',
@@ -37,6 +42,7 @@ const cronLogSchema = new mongoose.Schema(
   }
 );
 
+// Índices para las consultas típicas: historial por job y listado general reciente.
 cronLogSchema.index({ job: 1, startedAt: -1 });
 cronLogSchema.index({ startedAt: -1 });
 

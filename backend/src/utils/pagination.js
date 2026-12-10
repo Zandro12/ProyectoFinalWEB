@@ -1,4 +1,9 @@
 /**
+ * Utilidades compartidas por los repositorios/servicios: búsquedas seguras
+ * con regex, generación de slugs y paginación consistente en toda la API.
+ */
+
+/**
  * Escapa caracteres especiales de expresiones regulares para búsquedas seguras (evita ReDoS).
  */
 export function escapeRegex(value = '') {

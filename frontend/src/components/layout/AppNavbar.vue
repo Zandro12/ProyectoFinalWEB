@@ -1,4 +1,7 @@
 <script setup>
+// Barra de navegación principal (fija arriba), visible en toda la app vía App.vue.
+// Muestra enlaces distintos según el rol (attendee/organizer/admin) y el estado
+// de autenticación, además de un menú responsive para móvil.
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import {
@@ -29,6 +32,7 @@ const roleLabels = {
   attendee: 'Asistente',
 };
 
+/** Cierra la sesión (revoca el refresh token en backend) y redirige al Home. */
 async function handleLogout() {
   mobileOpen.value = false;
   await auth.logout();
@@ -36,6 +40,7 @@ async function handleLogout() {
   router.push({ name: 'home' });
 }
 
+/** Reenvía el correo de verificación de cuenta al usuario autenticado. */
 async function handleResendVerification() {
   sendingVerification.value = true;
   try {

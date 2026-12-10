@@ -1,4 +1,7 @@
 <script setup>
+// Vista pública de inicio (landing page). No requiere autenticación.
+// Muestra el hero, categorías rápidas, próximos eventos destacados y
+// un CTA que cambia según el rol de la sesión activa (visitante, admin u organizador).
 import { onMounted, ref } from 'vue';
 import { Sparkles, ShieldCheck, Ticket, CalendarSearch, ArrowRight } from '@lucide/vue';
 import EventCard from '@/components/events/EventCard.vue';
@@ -11,6 +14,7 @@ const featuredEvents = ref([]);
 const categories = ref([]);
 const loading = ref(true);
 
+// Tarjetas estáticas de "pilares" del producto, mostradas al final de la página.
 const highlights = [
   {
     icon: CalendarSearch,
@@ -29,6 +33,8 @@ const highlights = [
   },
 ];
 
+// Al montar la vista, carga en paralelo los 3 próximos eventos y las categorías
+// para las secciones "Próximos eventos" y "Categorías rápidas".
 onMounted(async () => {
   try {
     const [evRes, catRes] = await Promise.all([
@@ -73,6 +79,9 @@ onMounted(async () => {
               <ArrowRight class="h-4 w-4" />
             </RouterLink>
 
+            <!-- CTA secundario según el rol de la sesión activa:
+                 sin sesión -> invita a registrarse; admin -> va a /admin;
+                 organizador -> va a su panel de eventos. -->
             <RouterLink
               v-if="!auth.isAuthenticated"
               :to="{ name: 'register' }"

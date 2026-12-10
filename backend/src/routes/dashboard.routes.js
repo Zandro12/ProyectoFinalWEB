@@ -13,9 +13,11 @@ import {
   runCronJobSchema,
 } from '../validators/dashboard.validator.js';
 
+// Rutas de /api/dashboard: analíticas para organizador y administrador, además de
+// consulta y disparo manual de los cron jobs (ver backend/src/jobs/scheduler.js).
 const router = Router();
 
-router.use(authenticate);
+router.use(authenticate); // Todas las rutas de este router requieren sesión iniciada
 
 // Estadísticas del organizador (sus eventos) o de la plataforma si lo consulta un administrador
 router.get(

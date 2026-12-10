@@ -1,4 +1,7 @@
 <script setup>
+// Vista del organizador (y admin, vía canManageEvents) con la tabla de sus
+// propios eventos: crear, ver, editar, publicar, cancelar y eliminar.
+// Cancelar/eliminar usan diálogos nativos del navegador (window.prompt/confirm).
 import { onMounted, reactive, ref } from 'vue';
 import {
   Plus,
@@ -29,6 +32,8 @@ const filters = reactive({
   page: 1,
 });
 
+// Trae los eventos del organizador autenticado (GET /events/mine), con
+// filtro de estado/búsqueda y ordenados por fecha de creación descendente.
 async function loadMine() {
   loading.value = true;
   try {
@@ -46,12 +51,14 @@ async function loadMine() {
   }
 }
 
+// Cambia el filtro de estado (pestaña Todos/Publicados/Borradores/Cancelados) y recarga.
 function changeStatusTab(status) {
   filters.status = status;
   filters.page = 1;
   loadMine();
 }
 
+// Publica un evento en borrador (pasa a visible en la cartelera pública).
 async function handlePublish(ev) {
   busyId.value = ev._id;
   try {
@@ -65,6 +72,8 @@ async function handlePublish(ev) {
   }
 }
 
+// Cancela un evento publicado, pidiendo el motivo con un prompt nativo
+// (cancelar el prompt, es decir reason === null, aborta la operación sin llamar al backend).
 async function handleCancel(ev) {
   const reason = window.prompt(
     `¿Seguro que deseas cancelar "${ev.title}"?\nIndica el motivo (opcional):`,
@@ -84,6 +93,8 @@ async function handleCancel(ev) {
   }
 }
 
+// Elimina definitivamente un evento tras confirmación nativa (window.confirm).
+// El botón solo se muestra cuando el evento no tiene reservaciones (reservedCount === 0).
 async function handleDelete(ev) {
   if (!window.confirm(`¿Eliminar permanentemente "${ev.title}"? Esta acción no se puede deshacer.`)) {
     return;

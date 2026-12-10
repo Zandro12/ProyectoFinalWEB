@@ -1,4 +1,7 @@
 <script setup>
+// Caja de reserva mostrada en el detalle de un evento (EventDetailView).
+// Controla la cantidad a reservar, muestra el total y, si el usuario ya tiene
+// una reservación confirmada en este evento, la muestra en vez del formulario.
 import { computed, onMounted, ref, watch } from 'vue';
 import { Minus, Plus, Ticket, CheckCircle2, Loader2 } from '@lucide/vue';
 import { api, getErrorMessage } from '@/services/api';
@@ -27,6 +30,7 @@ watch(maxQuantity, (max) => {
   if (quantity.value > max) quantity.value = max;
 });
 
+/** Suma/resta `delta` a la cantidad, respetando el mínimo de 1 y el máximo permitido. */
 function change(delta) {
   quantity.value = Math.min(maxQuantity.value, Math.max(1, quantity.value + delta));
 }
@@ -45,6 +49,11 @@ async function loadActiveReservation() {
   }
 }
 
+/**
+ * Crea la reservación en backend (que descuenta cupos de forma atómica) y,
+ * de tener éxito, genera las entradas con QR asociadas. Si falla (p. ej. el
+ * evento se agotó justo antes), igual emite 'reserved' para refrescar cupos.
+ */
 async function reserve() {
   submitting.value = true;
   try {
