@@ -8,6 +8,10 @@ El sistema resuelve dos problemas habituales en la gestión de eventos independi
 - **Alejandro** (Commits 1–10: Arquitectura base, Autenticación/OAuth/Seguridad, RBAC, Categorías, Usuarios, Eventos, Cloudflare R2, SPA Vue 3 + Swagger)
 - **Anthony** (Commits 11–20: Reservaciones atómicas, Entradas QR, Reseñas, Dashboards, Cloudflare Worker de reportes, Cron jobs, Testing y Despliegue)
 
+## Demo desplegada
+
+- Frontend (Vercel): https://eventhub-frontend-pink.vercel.app
+
 ## Qué permite hacer
 
 - **Descubrimiento y catálogo**: exploración de eventos por categoría, fecha y modalidad, con fichas visuales y estado de disponibilidad en tiempo real.
